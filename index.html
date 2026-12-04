@@ -1,0 +1,2767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SightRead Pro — Progressive Music Sight-Reading Trainer</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tone.js for high-quality, self-contained synthesized audio playback -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <!-- Google Fonts: Inter for UI, Newsreader for conservatory elegance -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,600;1,6..72,500&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['Newsreader', 'Georgia', 'serif'],
+          },
+          colors: {
+            ivory: '#FCFBF8',
+            ink: '#1E293B',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom piano key styling & subtle animations */
+    .piano-scroll::-webkit-scrollbar {
+      height: 6px;
+    }
+    .piano-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .piano-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.45);
+      border-radius: 9999px;
+    }
+    .white-key {
+      transition: background-color 0.08s ease, transform 0.06s ease;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .white-key:active, .white-key.key-active {
+      background-color: #E0E7FF !important;
+      transform: translateY(2px);
+    }
+    .white-key.key-correct {
+      background-color: #A7F3D0 !important;
+    }
+    .white-key.key-wrong {
+      background-color: #FECDD3 !important;
+    }
+    .white-key.key-playback {
+      background-color: #FDE68A !important;
+    }
+    .black-key {
+      transition: background-color 0.08s ease, transform 0.06s ease;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .black-key:active, .black-key.key-active {
+      background-color: #4F46E5 !important;
+      transform: translateY(2px);
+    }
+    .black-key.key-correct {
+      background-color: #059669 !important;
+    }
+    .black-key.key-wrong {
+      background-color: #E11D48 !important;
+    }
+    .black-key.key-playback {
+      background-color: #D97706 !important;
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.7; }
+      70% { transform: scale(1.06); opacity: 0; }
+      100% { transform: scale(1.06); opacity: 0; }
+    }
+    .tap-pulse {
+      animation: pulseRing 0.35s ease-out;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans antialiased min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- ==================== HEADER ==================== -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shadow-indigo-500/30 shrink-0">
+          <!-- Treble-inspired SVG emblem -->
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V5l12-2v13"></path>
+            <circle cx="6" cy="18" r="3"></circle>
+            <circle cx="18" cy="16" r="3"></circle>
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-serif text-lg sm:text-xl font-semibold tracking-tight leading-tight text-slate-900 dark:text-white">
+            SightRead <span class="text-indigo-600 dark:text-indigo-400">Pro</span>
+          </h1>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">Progressive Conservatory Sight-Reading Studio</p>
+        </div>
+      </div>
+
+      <!-- Stats & Controls -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Streak Pill -->
+        <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800/60 text-amber-700 dark:text-amber-300 text-xs sm:text-sm font-semibold" title="Current Correct Streak">
+          <svg class="w-4 h-4 text-amber-500" viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 0.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67z"/></svg>
+          <span id="streak-count">0</span>
+        </div>
+
+        <!-- Accuracy Pill -->
+        <div class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/80 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-300 text-xs sm:text-sm font-semibold" title="Session Accuracy">
+          <span id="accuracy-display">100%</span>
+          <span class="text-[11px] font-normal opacity-80">acc</span>
+        </div>
+
+        <!-- Settings Toggle (Mobile) -->
+        <button id="toggle-settings-btn" class="lg:hidden p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition" aria-label="Toggle Settings">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+
+        <!-- Dark Mode Toggle -->
+        <button id="theme-toggle-btn" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition" aria-label="Toggle Dark Mode">
+          <svg id="icon-sun" class="w-5 h-5 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          <svg id="icon-moon" class="w-5 h-5 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- LEFT / CENTER TRAINING STAGE (8 cols on lg) -->
+    <div class="lg:col-span-8 flex flex-col gap-5">
+
+      <!-- Category Selector Tabs -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-white dark:bg-slate-900 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+        <button data-category="notes" class="cat-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-semibold transition">
+          <span class="text-base">♩</span> Single Notes
+        </button>
+        <button data-category="chords" class="cat-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-semibold transition">
+          <span class="text-base">♫</span> Chords &amp; Int.
+        </button>
+        <button data-category="phrases" class="cat-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-semibold transition">
+          <span class="text-base">🎼</span> Phrases
+        </button>
+        <button data-category="rhythms" class="cat-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-semibold transition">
+          <span class="text-base">🥁</span> Rhythms
+        </button>
+      </div>
+
+      <!-- Progressive Curriculum Level Bar -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Progressive Curriculum</span>
+            <h2 id="level-title" class="text-base font-bold text-slate-900 dark:text-white">Level 1: Landmark Notes &amp; Foundations</h2>
+          </div>
+          <div class="text-xs font-medium text-slate-500 dark:text-slate-400">
+            Mastery: <span id="level-mastery-text" class="font-bold text-slate-800 dark:text-slate-200">0 / 10</span>
+          </div>
+        </div>
+        <!-- 5 Level Selector Pills -->
+        <div class="grid grid-cols-5 gap-1.5 sm:gap-2 mb-3" id="level-buttons">
+          <button data-level="1" class="lvl-btn py-2 px-1 rounded-xl text-xs font-semibold border transition text-center">
+            <div class="font-bold">Lv 1</div>
+            <div class="text-[10px] opacity-80 hidden sm:block">Beginner</div>
+          </button>
+          <button data-level="2" class="lvl-btn py-2 px-1 rounded-xl text-xs font-semibold border transition text-center">
+            <div class="font-bold">Lv 2</div>
+            <div class="text-[10px] opacity-80 hidden sm:block">Elementary</div>
+          </button>
+          <button data-level="3" class="lvl-btn py-2 px-1 rounded-xl text-xs font-semibold border transition text-center">
+            <div class="font-bold">Lv 3</div>
+            <div class="text-[10px] opacity-80 hidden sm:block">Intermed.</div>
+          </button>
+          <button data-level="4" class="lvl-btn py-2 px-1 rounded-xl text-xs font-semibold border transition text-center">
+            <div class="font-bold">Lv 4</div>
+            <div class="text-[10px] opacity-80 hidden sm:block">Advanced</div>
+          </button>
+          <button data-level="5" class="lvl-btn py-2 px-1 rounded-xl text-xs font-semibold border transition text-center">
+            <div class="font-bold">Lv 5</div>
+            <div class="text-[10px] opacity-80 hidden sm:block">Fluent</div>
+          </button>
+        </div>
+        <!-- Mastery Progress Bar -->
+        <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+          <div id="level-mastery-bar" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- SHEET MUSIC & EXERCISE CARD -->
+      <div class="bg-ivory dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-md overflow-hidden flex flex-col">
+        <!-- Card Top Meta Bar -->
+        <div class="px-5 py-3.5 bg-slate-50/90 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span id="exercise-badge" class="px-2.5 py-1 rounded-lg bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-xs font-bold">
+              C Major
+            </span>
+            <span id="range-badge" class="hidden px-2.5 py-1 rounded-lg bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300 text-xs font-bold">
+              Above Treble
+            </span>
+            <span id="exercise-subtitle" class="text-sm font-medium text-slate-600 dark:text-slate-300">
+              Identify and play the note on the staff
+            </span>
+          </div>
+          <div class="flex items-center gap-3">
+            <!-- Exercise Countdown Timer Pill -->
+            <div id="exercise-timer-badge" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 text-xs font-mono font-bold transition-colors" title="Remaining Time">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M9 2h6"/></svg>
+              <span id="exercise-timer-text">10.0s</span>
+            </div>
+            <!-- Metronome Beat Indicator Dots -->
+            <div id="beat-dots" class="flex items-center gap-1.5">
+              <span class="beat-dot w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-slate-600 transition-transform duration-100"></span>
+              <span class="beat-dot w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-slate-600 transition-transform duration-100"></span>
+              <span class="beat-dot w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-slate-600 transition-transform duration-100"></span>
+              <span class="beat-dot w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-slate-600 transition-transform duration-100"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Countdown Timer Progress Bar -->
+        <div id="timer-bar-track" class="w-full h-1.5 bg-slate-200/70 dark:bg-slate-800 overflow-hidden">
+          <div id="timer-bar-fill" class="h-full bg-indigo-500 transition-all duration-100 ease-linear" style="width: 100%"></div>
+        </div>
+
+        <!-- SVG Notation Canvas Container -->
+        <div class="relative px-3 sm:px-6 py-4 flex items-center justify-center min-h-[220px] sm:min-h-[250px] bg-ivory dark:bg-[#131926]">
+          <div id="staff-container" class="w-full flex items-center justify-center overflow-hidden">
+            <!-- Dynamic SVG music notation injected here -->
+          </div>
+          <!-- Count-in Overlay -->
+          <div id="countin-overlay" class="hidden absolute inset-0 bg-ivory/80 dark:bg-slate-900/80 backdrop-blur-[2px] flex flex-col items-center justify-center z-10">
+            <span class="text-xs uppercase tracking-widest font-bold text-indigo-600 dark:text-indigo-400 mb-1">Get Ready</span>
+            <span id="countin-number" class="text-6xl font-serif font-bold text-slate-900 dark:text-white">1</span>
+          </div>
+        </div>
+
+        <!-- Feedback & Teacher Tip Banner -->
+        <div id="feedback-bar" class="px-5 py-3 border-t border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 flex items-start gap-3 min-h-[56px]">
+          <div id="feedback-icon" class="w-7 h-7 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 mt-0.5 text-sm font-bold">
+            🎓
+          </div>
+          <div class="flex-1 text-sm">
+            <p id="feedback-primary" class="font-semibold text-slate-800 dark:text-slate-100">Teacher's Note</p>
+            <p id="feedback-secondary" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+              Use landmark notes (Middle C, Treble G, Bass F) as visual anchors to read nearby notes by interval.
+            </p>
+          </div>
+        </div>
+
+        <!-- Action & Playback Toolbar -->
+        <div class="px-4 sm:px-5 py-3.5 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Play Answer Button -->
+            <button id="btn-play-answer" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-sm font-semibold shadow-sm transition">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+              <span>Play Answer</span>
+            </button>
+
+            <!-- Play Slow (70%) Button -->
+            <button id="btn-play-slow" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium transition" title="Hear answer at 70% speed">
+              <span>🐢 70%</span>
+            </button>
+
+            <!-- Hint / Reveal Button -->
+            <button id="btn-hint" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium transition">
+              <span>💡 Hint</span>
+            </button>
+          </div>
+
+          <!-- Next Exercise Button -->
+          <button id="btn-next" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-white hover:bg-slate-800 dark:hover:bg-slate-200 text-white dark:text-slate-900 text-sm font-semibold transition">
+            <span>Next Exercise</span>
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE INPUT AREA (Adapts per category) -->
+      <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm">
+
+        <!-- 1. QUICK NOTE / CHORD CHOICE PANEL (Shown for Notes & Chords) -->
+        <div id="choice-panel" class="mb-4">
+          <div class="flex items-center justify-between mb-2">
+            <span id="choice-panel-label" class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Quick Answer Buttons</span>
+            <span id="chord-progress-text" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hidden"></span>
+          </div>
+          <div id="choice-buttons-grid" class="grid grid-cols-7 gap-1.5 sm:gap-2">
+            <!-- Dynamically populated note or chord buttons -->
+          </div>
+        </div>
+
+        <!-- 2. INTERACTIVE PIANO KEYBOARD (Shown for Notes, Chords, Phrases) -->
+        <div id="piano-panel">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Interactive Piano</span>
+              <span class="text-[11px] px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hidden sm:inline">Keys: A–K (white) • W,E,T,Y,U (black)</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="octave-down-btn" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold transition">− Oct</button>
+              <span id="octave-range-label" class="text-xs font-mono font-semibold text-slate-600 dark:text-slate-300 px-1">C3 – B4</span>
+              <button id="octave-up-btn" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold transition">+ Oct</button>
+            </div>
+          </div>
+
+          <!-- Scrollable Piano Container -->
+          <div class="piano-scroll overflow-x-auto pb-1">
+            <div id="piano-keys" class="relative flex h-36 sm:h-40 min-w-[560px] w-full select-none rounded-b-xl overflow-hidden border border-slate-300 dark:border-slate-700 bg-slate-200 dark:bg-slate-800">
+              <!-- Piano keys rendered via JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. RHYTHM TAP PAD (Shown only for Rhythms) -->
+        <div id="rhythm-panel" class="hidden flex-col items-center gap-4 py-2">
+          <div class="flex flex-wrap items-center justify-center gap-3 w-full">
+            <button id="btn-start-rhythm-test" class="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition flex items-center gap-2">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+              <span>Start Tap Practice (with Count-In)</span>
+            </button>
+            <button id="btn-stop-rhythm" class="hidden px-5 py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm shadow-sm transition">
+              Stop
+            </button>
+          </div>
+
+          <!-- Big Responsive Tap Pad -->
+          <button id="rhythm-tap-pad" class="relative w-full max-w-md h-32 sm:h-36 rounded-3xl bg-gradient-to-b from-indigo-50 to-indigo-100/80 dark:from-indigo-950/60 dark:to-slate-800 border-2 border-indigo-300 dark:border-indigo-700 hover:border-indigo-500 active:scale-[0.98] flex flex-col items-center justify-center gap-1.5 transition shadow-inner cursor-pointer select-none">
+            <span class="text-3xl">🥁</span>
+            <span class="text-base sm:text-lg font-bold text-indigo-900 dark:text-indigo-200">TAP HERE or Press SPACEBAR</span>
+            <span id="rhythm-live-status" class="text-xs font-medium text-indigo-600 dark:text-indigo-400">Listen to "Play Answer" first, then tap along!</span>
+          </button>
+
+          <!-- Rhythm Accuracy Breakdown -->
+          <div id="rhythm-score-box" class="hidden w-full max-w-md p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-center">
+            <div class="text-xs uppercase tracking-wider font-semibold text-slate-500 dark:text-slate-400">Timing Accuracy</div>
+            <div id="rhythm-score-value" class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">94%</div>
+            <div id="rhythm-score-detail" class="text-xs text-slate-600 dark:text-slate-300 mt-1">Great steady pulse!</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- RIGHT CONFIGURATION & PEDAGOGY SIDEBAR (4 cols on lg) -->
+    <aside id="settings-sidebar" class="hidden lg:flex lg:col-span-4 flex-col gap-5">
+
+      <!-- Configuration Card -->
+      <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col gap-5">
+        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+          <h3 class="font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <span>⚙️</span> Studio Configuration
+          </h3>
+          <button id="close-settings-btn" class="lg:hidden text-xs font-semibold text-indigo-600 dark:text-indigo-400">Done</button>
+        </div>
+
+        <!-- Clef Selection -->
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Clef / Staff</label>
+          <div class="grid grid-cols-3 gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+            <button data-clef="treble" class="clef-btn py-2 rounded-lg text-xs font-semibold transition">Treble 𝄞</button>
+            <button data-clef="bass" class="clef-btn py-2 rounded-lg text-xs font-semibold transition">Bass 𝄢</button>
+            <button data-clef="grand" class="clef-btn py-2 rounded-lg text-xs font-semibold transition">Both (Grand)</button>
+          </div>
+        </div>
+
+        <!-- Note Range Focus (Ledger Line Extremes) -->
+        <div>
+          <label for="range-focus-select" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Note Range Focus</label>
+          <select id="range-focus-select" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-sm font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="standard">Standard (Matches Level)</option>
+            <option value="above-treble">Above Treble Staff (G5 – E6 Ledger Lines)</option>
+            <option value="below-bass">Below Bass Staff (F2 – A1 Ledger Lines)</option>
+            <option value="both-extremes">Both Extremes (Above Treble &amp; Below Bass)</option>
+          </select>
+        </div>
+
+        <!-- Challenge Countdown Timer Configuration -->
+        <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70 space-y-3">
+          <label class="flex items-center justify-between cursor-pointer">
+            <div>
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200">⏱️ Challenge Timer</span>
+              <p class="text-[11px] text-slate-400">Countdown per exercise to build speed</p>
+            </div>
+            <input id="toggle-timer-enabled" type="checkbox" checked class="w-5 h-5 accent-indigo-600 rounded cursor-pointer" />
+          </label>
+          <div id="timer-config-row">
+            <div class="flex items-center justify-between mb-1">
+              <label for="timer-seconds-slider" class="text-xs font-medium text-slate-600 dark:text-slate-300">Time Limit</label>
+              <span id="timer-seconds-display" class="text-xs font-bold font-mono text-indigo-600 dark:text-indigo-400">10 sec</span>
+            </div>
+            <input id="timer-seconds-slider" type="range" min="3" max="60" step="1" value="10" class="w-full accent-indigo-600 cursor-pointer" />
+            <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
+              <span>3s (Blitz)</span>
+              <span>15s (Steady)</span>
+              <span>60s (Relaxed)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tempo / Speed Slider -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="tempo-slider" class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Tempo (Speed)</label>
+            <span id="tempo-display" class="text-sm font-bold text-indigo-600 dark:text-indigo-400 font-mono">80 BPM • Andante</span>
+          </div>
+          <input id="tempo-slider" type="range" min="48" max="152" step="2" value="80" class="w-full accent-indigo-600 cursor-pointer" />
+          <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+            <span>48 (Largo)</span>
+            <span>96 (Moderato)</span>
+            <span>152 (Allegro)</span>
+          </div>
+        </div>
+
+        <!-- Key Signature Selection -->
+        <div>
+          <label for="key-select" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Key Signature</label>
+          <select id="key-select" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-sm font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="auto">Auto (Matches Progressive Level)</option>
+            <option value="C">C Major (0 ♯/♭)</option>
+            <option value="G">G Major (1 ♯ — F♯)</option>
+            <option value="F">F Major (1 ♭ — B♭)</option>
+            <option value="D">D Major (2 ♯ — F♯, C♯)</option>
+            <option value="Bb">B♭ Major (2 ♭ — B♭, E♭)</option>
+            <option value="A">A Major (3 ♯ — F♯, C♯, G♯)</option>
+            <option value="Eb">E♭ Major (3 ♭ — B♭, E♭, A♭)</option>
+            <option value="E">E Major (4 ♯)</option>
+            <option value="Ab">A♭ Major (4 ♭)</option>
+          </select>
+        </div>
+
+        <!-- Practice Toggles -->
+        <div class="space-y-3 pt-1 border-t border-slate-100 dark:border-slate-800">
+          <label class="flex items-center justify-between cursor-pointer">
+            <div>
+              <span class="text-sm font-medium text-slate-800 dark:text-slate-200">Show Piano Key Labels</span>
+              <p class="text-[11px] text-slate-400">Helpful for Levels 1–2; turn off to build fluency</p>
+            </div>
+            <input id="toggle-key-labels" type="checkbox" checked class="w-5 h-5 accent-indigo-600 rounded cursor-pointer" />
+          </label>
+
+          <label class="flex items-center justify-between cursor-pointer">
+            <div>
+              <span class="text-sm font-medium text-slate-800 dark:text-slate-200">Strict Octave Matching</span>
+              <p class="text-[11px] text-slate-400">Require exact octave on piano (recommended Lv 3+)</p>
+            </div>
+            <input id="toggle-strict-octave" type="checkbox" class="w-5 h-5 accent-indigo-600 rounded cursor-pointer" />
+          </label>
+
+          <label class="flex items-center justify-between cursor-pointer">
+            <div>
+              <span class="text-sm font-medium text-slate-800 dark:text-slate-200">Auto-Advance on Correct</span>
+              <p class="text-[11px] text-slate-400">Automatically load next exercise after chime</p>
+            </div>
+            <input id="toggle-auto-next" type="checkbox" checked class="w-5 h-5 accent-indigo-600 rounded cursor-pointer" />
+          </label>
+
+          <label class="flex items-center justify-between cursor-pointer">
+            <div>
+              <span class="text-sm font-medium text-slate-800 dark:text-slate-200">Metronome Count-In</span>
+              <p class="text-[11px] text-slate-400">Hear 1 measure count-in during phrase playback</p>
+            </div>
+            <input id="toggle-countin" type="checkbox" checked class="w-5 h-5 accent-indigo-600 rounded cursor-pointer" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Music Teacher's Guide Card -->
+      <div class="bg-gradient-to-br from-indigo-50 via-white to-amber-50/40 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/40 rounded-3xl border border-indigo-100 dark:border-slate-800 p-5 shadow-sm">
+        <div class="flex items-center gap-2 mb-2.5">
+          <span class="text-lg">🎻</span>
+          <h3 class="font-serif text-base font-semibold text-slate-900 dark:text-white">Teacher's Sight-Reading Method</h3>
+        </div>
+        <div id="teacher-curriculum-guide" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 space-y-2 leading-relaxed">
+          <!-- Updated dynamically per category & level -->
+        </div>
+        <div class="mt-4 pt-3 border-t border-indigo-100/80 dark:border-slate-800 flex items-center justify-between text-xs">
+          <span class="text-slate-500 dark:text-slate-400">Completed Exercises</span>
+          <span id="total-completed" class="font-bold text-indigo-600 dark:text-indigo-400">0</span>
+        </div>
+      </div>
+
+    </aside>
+  </main>
+
+  <!-- Toast Notification Container (No alert() used!) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    /**
+     * ============================================================================
+     * SIGHTREAD PRO — COMPLETE MUSIC THEORY, SVG ENGRAVING & AUDIO ENGINE
+     * ============================================================================
+     */
+
+    // ---------------------------------------------------------------------------
+    // 1. MUSIC THEORY CONSTANTS & UTILITIES
+    // ---------------------------------------------------------------------------
+    const LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+    const LETTER_SEMITONES = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+
+    // Key signature definitions: sharps/flats and their staff diatonic positions
+    const KEY_SIGNATURES = {
+      C:  { name: 'C Major',  accidentals: {}, type: '',  count: 0, scale: ['C','D','E','F','G','A','B'] },
+      G:  { name: 'G Major',  accidentals: { F: '#' }, type: '#', count: 1, scale: ['G','A','B','C','D','E','F#'] },
+      F:  { name: 'F Major',  accidentals: { B: 'b' }, type: 'b', count: 1, scale: ['F','G','A','Bb','C','D','E'] },
+      D:  { name: 'D Major',  accidentals: { F: '#', C: '#' }, type: '#', count: 2, scale: ['D','E','F#','G','A','B','C#'] },
+      Bb: { name: 'B♭ Major', accidentals: { B: 'b', E: 'b' }, type: 'b', count: 2, scale: ['Bb','C','D','Eb','F','G','A'] },
+      A:  { name: 'A Major',  accidentals: { F: '#', C: '#', G: '#' }, type: '#', count: 3, scale: ['A','B','C#','D','E','F#','G#'] },
+      Eb: { name: 'E♭ Major', accidentals: { B: 'b', E: 'b', A: 'b' }, type: 'b', count: 3, scale: ['Eb','F','G','Ab','Bb','C','D'] },
+      E:  { name: 'E Major',  accidentals: { F: '#', C: '#', G: '#', D: '#' }, type: '#', count: 4, scale: ['E','F#','G#','A','B','C#','D#'] },
+      Ab: { name: 'A♭ Major', accidentals: { B: 'b', E: 'b', A: 'b', D: 'b' }, type: 'b', count: 4, scale: ['Ab','Bb','C','Db','Eb','F','G'] },
+    };
+
+    // Diatonic positions for sharp/flat glyphs in key signatures
+    const KEY_SIG_POSITIONS = {
+      treble: {
+        '#': [38, 35, 39, 36], // F5, C5, G5, D5
+        'b': [34, 37, 33, 36], // B4, E5, A4, D5
+      },
+      bass: {
+        '#': [24, 21, 25, 22], // F3, C3, G3, D3
+        'b': [20, 23, 19, 22], // B2, E3, A2, D3
+      }
+    };
+
+    // Progressive Level Metadata (Pedagogical Curriculum)
+    const LEVEL_INFO = {
+      1: {
+        title: 'Level 1: Landmark Notes & Foundations',
+        keys: ['C'],
+        guide: {
+          notes: 'Start with <strong>Landmark Notes</strong>: Middle C, Treble G (2nd line), and Bass F (4th line). Read neighboring notes by stepping up or down from these anchors rather than counting from the bottom line.',
+          chords: 'Learn to recognize <strong>2nds, 3rds, and 5ths</strong> visually: 2nds touch side-by-side, 3rds stack line-line or space-space, and 5ths skip a line or space.',
+          phrases: 'Keep your eyes slightly ahead of the note you are playing. These 4-note stepwise patterns build hand-eye connection in a 5-finger position.',
+          rhythms: 'Count steadily ("1 – 2 – 3 – 4") out loud. Feel the difference between 1-beat quarter notes, 2-beat half notes, and silent quarter rests.'
+        }
+      },
+      2: {
+        title: 'Level 2: Full Staff & Basic Triads',
+        keys: ['C', 'G', 'F'],
+        guide: {
+          notes: 'Now covering the <strong>entire 5-line staff</strong> in C, G, and F Major. Always glance at the key signature before reading the first note!',
+          chords: 'Root-position triads look like a neat "snowman" (all lines or all spaces). Listen carefully for the bright sound of Major vs. the warm melancholy of Minor.',
+          phrases: 'Phrases now combine steps with skips (3rds) and half notes. Scan the melodic contour (up/down shape) before playing.',
+          rhythms: 'Introducing <strong>eighth-note pairs</strong> ("1 & 2 & 3 & 4 &"). Subdividing every beat into two even halves keeps your tempo rock solid.'
+        }
+      },
+      3: {
+        title: 'Level 3: Ledger Lines, Inversions & Dotted Rhythms',
+        keys: ['C', 'G', 'F', 'D', 'Bb'],
+        guide: {
+          notes: 'Expanding beyond the staff with <strong>ledger lines</strong> and key signatures up to 2 sharps/flats. Memorize A5 (1st line above Treble) and E2 (1st line below Bass).',
+          chords: 'Spot <strong>inverted triads</strong> by the gap of a 4th: 1st inversion has the gap on top; 2nd inversion has the gap on the bottom.',
+          phrases: 'Phrases introduce leaps of 4ths and 5ths plus eighth notes. Keep a steady inner pulse even when jumping across intervals.',
+          rhythms: 'Mastering <strong>dotted quarter + eighth</strong> ("1 – 2 &"). Hold the dotted quarter through the downbeat of beat 2, then play on the "&".'
+        }
+      },
+      4: {
+        title: 'Level 4: Chromaticism, 7th Chords & Syncopation',
+        keys: ['C', 'G', 'F', 'D', 'Bb', 'A', 'Eb'],
+        guide: {
+          notes: 'Includes wide ledger-line ranges and <strong>chromatic accidentals</strong> (♯, ♭, ♮) across keys up to 3 sharps/flats.',
+          chords: '4-note <strong>7th chords</strong> (Maj7, Dom7, Min7) and diminished triads add rich harmonic color. Look for the top-to-bottom 7th span.',
+          phrases: 'Expressive melodies with accidentals and varied rhythms. Remember: an accidental lasts for the rest of the measure on that same pitch.',
+          rhythms: 'Working on <strong>syncopation</strong> (accenting off-beats) and crisp <strong>sixteenth-note</strong> groups ("1 e & a").'
+        }
+      },
+      5: {
+        title: 'Level 5: Fluent Conservatory Sight-Reader',
+        keys: ['C', 'G', 'F', 'D', 'Bb', 'A', 'Eb', 'E', 'Ab'],
+        guide: {
+          notes: 'Full grand-staff mastery with rapid ledger lines, accidentals, and keys up to 4 sharps/flats. Aim for instant recognition under 1 second.',
+          chords: 'Inverted 7th chords and wide intervals. Read chords from the <strong>bass note upward</strong> to anchor your ear and hand.',
+          phrases: 'Conservatory-style sight-reading excerpts with chromatic passing tones, leaps, and mixed rhythms. Never stop for a slip—keep the pulse moving!',
+          rhythms: 'Complex mixed meters, syncopations, and dotted-eighth + sixteenth figures. Subdivide at the sixteenth-note level for precision.'
+        }
+      }
+    };
+
+    /**
+     * Create a standardized Pitch object from letter, accidental, octave
+     */
+    function makePitch(letter, accidental, octave) {
+      const letterIdx = LETTERS.indexOf(letter);
+      const diatonic = octave * 7 + letterIdx;
+      let accOffset = 0;
+      if (accidental === '#') accOffset = 1;
+      if (accidental === 'b') accOffset = -1;
+      const midi = (octave + 1) * 12 + LETTER_SEMITONES[letter] + accOffset;
+      const name = `${letter}${accidental}${octave}`;
+      const displayAcc = accidental === '#' ? '♯' : (accidental === 'b' ? '♭' : '');
+      const displayName = `${letter}${displayAcc}`;
+      return { letter, accidental, octave, diatonic, midi, name, displayName };
+    }
+
+    /**
+     * Build a Pitch from a diatonic integer and a Key Signature
+     */
+    function pitchFromDiatonic(diatonic, keyId = 'C', overrideAcc = null) {
+      const octave = Math.floor(diatonic / 7);
+      const letter = LETTERS[((diatonic % 7) + 7) % 7];
+      const keyAcc = KEY_SIGNATURES[keyId]?.accidentals[letter] || '';
+      const accidental = overrideAcc !== null ? overrideAcc : keyAcc;
+      return makePitch(letter, accidental, octave);
+    }
+
+    /**
+     * Format accidental symbol nicely for UI
+     */
+    function fmtAcc(acc) {
+      if (acc === '#') return '♯';
+      if (acc === 'b') return '♭';
+      if (acc === 'n') return '♮';
+      return '';
+    }
+
+    /**
+     * Determine what accidental glyph (if any) should be drawn next to a note given the key signature
+     */
+    function getDisplayedAccidental(pitch, keyId) {
+      const keyAcc = KEY_SIGNATURES[keyId]?.accidentals[pitch.letter] || '';
+      if (pitch.accidental === keyAcc) return '';
+      if (pitch.accidental === '') return 'n'; // natural sign cancels key sig
+      return pitch.accidental;
+    }
+
+    /**
+     * Tempo Italian marking helper
+     */
+    function getTempoMarking(bpm) {
+      if (bpm < 60) return 'Largo';
+      if (bpm < 72) return 'Adagio';
+      if (bpm < 88) return 'Andante';
+      if (bpm < 108) return 'Moderato';
+      if (bpm < 128) return 'Allegretto';
+      return 'Allegro';
+    }
+
+    // ---------------------------------------------------------------------------
+    // 2. AUDIO ENGINE (TONE.JS + SAFE FALLBACK)
+    // ---------------------------------------------------------------------------
+    const AudioEngine = {
+      ready: false,
+      piano: null,
+      clickHigh: null,
+      clickLow: null,
+      rhythmWood: null,
+      scheduledIds: [],
+
+      async init() {
+        if (this.ready) return;
+        try {
+          if (typeof Tone !== 'undefined') {
+            await Tone.start();
+            // Warm piano-like PolySynth
+            this.piano = new Tone.PolySynth(Tone.Synth, {
+              oscillator: { type: 'triangle8' },
+              envelope: {
+                attack: 0.012,
+                decay: 0.45,
+                sustain: 0.25,
+                release: 1.1
+              },
+              volume: -6
+            }).toDestination();
+
+            // Metronome clicks
+            this.clickHigh = new Tone.Synth({
+              oscillator: { type: 'sine' },
+              envelope: { attack: 0.002, decay: 0.04, sustain: 0, release: 0.03 },
+              volume: -8
+            }).toDestination();
+
+            this.clickLow = new Tone.Synth({
+              oscillator: { type: 'sine' },
+              envelope: { attack: 0.002, decay: 0.04, sustain: 0, release: 0.03 },
+              volume: -12
+            }).toDestination();
+
+            // Crisp woodblock / rim sound for rhythm exercises
+            this.rhythmWood = new Tone.MembraneSynth({
+              pitchDecay: 0.015,
+              octaves: 3,
+              oscillator: { type: 'triangle' },
+              envelope: { attack: 0.002, decay: 0.14, sustain: 0, release: 0.08 },
+              volume: -4
+            }).toDestination();
+
+            this.ready = true;
+          }
+        } catch (err) {
+          console.warn('Audio init warning:', err);
+        }
+      },
+
+      stopAll() {
+        this.scheduledIds.forEach(id => clearTimeout(id));
+        this.scheduledIds = [];
+        try {
+          if (this.piano) this.piano.releaseAll();
+        } catch (_) {}
+      },
+
+      async playNote(midiOrName, duration = '4n') {
+        await this.init();
+        if (!this.piano) return;
+        const noteName = typeof midiOrName === 'number'
+          ? Tone.Frequency(midiOrName, 'midi').toNote()
+          : midiOrName;
+        this.piano.triggerAttackRelease(noteName, duration);
+      },
+
+      async playChord(midiList, duration = '2n', arpeggiate = false) {
+        await this.init();
+        if (!this.piano) return;
+        const notes = midiList.map(m => Tone.Frequency(m, 'midi').toNote());
+        if (!arpeggiate) {
+          this.piano.triggerAttackRelease(notes, duration);
+        } else {
+          notes.forEach((n, idx) => {
+            const id = setTimeout(() => {
+              this.piano.triggerAttackRelease(n, '2n');
+            }, idx * 140);
+            this.scheduledIds.push(id);
+          });
+          // Then play blocked chord together
+          const blockId = setTimeout(() => {
+            this.piano.triggerAttackRelease(notes, '1n');
+          }, notes.length * 140 + 260);
+          this.scheduledIds.push(blockId);
+        }
+      },
+
+      async playClick(accent = false) {
+        await this.init();
+        if (accent && this.clickHigh) {
+          this.clickHigh.triggerAttackRelease('C6', '32n');
+        } else if (this.clickLow) {
+          this.clickLow.triggerAttackRelease('G5', '32n');
+        }
+      },
+
+      async playWoodblock(accent = false) {
+        await this.init();
+        if (this.rhythmWood) {
+          this.rhythmWood.triggerAttackRelease(accent ? 'G4' : 'D4', '16n');
+        }
+      },
+
+      async playFeedbackChime(success = true) {
+        await this.init();
+        if (!this.piano) return;
+        if (success) {
+          this.piano.triggerAttackRelease('C5', '16n');
+          setTimeout(() => this.piano.triggerAttackRelease('G5', '8n'), 90);
+        } else {
+          this.piano.triggerAttackRelease('Eb3', '16n');
+        }
+      }
+    };
+
+    // ---------------------------------------------------------------------------
+    // 3. APPLICATION STATE & PERSISTENCE
+    // ---------------------------------------------------------------------------
+    const state = {
+      category: 'notes',     // 'notes' | 'chords' | 'phrases' | 'rhythms'
+      level: 1,              // 1..5
+      clef: 'treble',        // 'treble' | 'bass' | 'grand'
+      rangeFocus: 'standard', // 'standard' | 'above-treble' | 'below-bass' | 'both-extremes'
+      bpm: 80,
+      keySetting: 'auto',    // 'auto' or key id
+      showKeyLabels: true,
+      strictOctave: false,
+      autoNext: true,
+      useCountIn: true,
+      timerEnabled: true,
+      timerSeconds: 10,
+      pianoStartOctave: 3,   // displays 2 octaves (C3-B4) or 3 on wide screens
+
+      // Stats
+      streak: 0,
+      totalAttempts: 0,
+      totalCorrect: 0,
+      totalCompleted: 0,
+      mastery: {
+        notes:   [0, 0, 0, 0, 0],
+        chords:  [0, 0, 0, 0, 0],
+        phrases: [0, 0, 0, 0, 0],
+        rhythms: [0, 0, 0, 0, 0],
+      },
+
+      // Active Exercise Object
+      exercise: null,
+      phraseIndex: 0,
+      chordSelectedMidis: new Set(),
+      isPlayingBack: false,
+
+      // Countdown Timer Runtime
+      timerInterval: null,
+      timerEndTime: 0,
+      timerExpired: false,
+
+      // Rhythm Tap Session
+      rhythmActive: false,
+      rhythmStartTime: 0,
+      rhythmTaps: [],
+      rhythmTimers: [],
+    };
+
+    function loadSavedProgress() {
+      try {
+        const raw = localStorage.getItem('sightread_pro_v1');
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        if (saved.mastery) state.mastery = saved.mastery;
+        if (typeof saved.totalCompleted === 'number') state.totalCompleted = saved.totalCompleted;
+        if (typeof saved.streak === 'number') state.streak = saved.streak;
+        if (saved.clef) state.clef = saved.clef;
+        if (saved.rangeFocus) state.rangeFocus = saved.rangeFocus;
+        if (saved.bpm) state.bpm = saved.bpm;
+        if (saved.level) state.level = saved.level;
+        if (typeof saved.showKeyLabels === 'boolean') state.showKeyLabels = saved.showKeyLabels;
+        if (typeof saved.strictOctave === 'boolean') state.strictOctave = saved.strictOctave;
+        if (typeof saved.autoNext === 'boolean') state.autoNext = saved.autoNext;
+        if (typeof saved.useCountIn === 'boolean') state.useCountIn = saved.useCountIn;
+        if (typeof saved.timerEnabled === 'boolean') state.timerEnabled = saved.timerEnabled;
+        if (typeof saved.timerSeconds === 'number') state.timerSeconds = saved.timerSeconds;
+      } catch (e) {
+        console.warn('Could not load progress:', e);
+      }
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem('sightread_pro_v1', JSON.stringify({
+          mastery: state.mastery,
+          totalCompleted: state.totalCompleted,
+          streak: state.streak,
+          clef: state.clef,
+          rangeFocus: state.rangeFocus,
+          bpm: state.bpm,
+          level: state.level,
+          showKeyLabels: state.showKeyLabels,
+          strictOctave: state.strictOctave,
+          autoNext: state.autoNext,
+          useCountIn: state.useCountIn,
+          timerEnabled: state.timerEnabled,
+          timerSeconds: state.timerSeconds,
+        }));
+      } catch (_) {}
+    }
+
+    // ---------------------------------------------------------------------------
+    // 4. EXERCISE GENERATORS (MUSIC TEACHER CURRICULUM)
+    // ---------------------------------------------------------------------------
+    function pickRandom(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function resolveKey() {
+      if (state.keySetting !== 'auto') return state.keySetting;
+      const pool = LEVEL_INFO[state.level].keys;
+      return pickRandom(pool);
+    }
+
+    function resolveActiveClef() {
+      if (state.rangeFocus === 'above-treble') return 'treble';
+      if (state.rangeFocus === 'below-bass') return 'bass';
+      if (state.rangeFocus === 'both-extremes' || state.clef === 'grand') {
+        return Math.random() < 0.5 ? 'treble' : 'bass';
+      }
+      return state.clef;
+    }
+
+    /**
+     * GENERATOR 1: SINGLE NOTES
+     */
+    function generateSingleNoteExercise() {
+      const keyId = resolveKey();
+      const targetClef = resolveActiveClef();
+      const isAboveTreble = state.rangeFocus === 'above-treble' || (state.rangeFocus === 'both-extremes' && targetClef === 'treble');
+      const isBelowBass = state.rangeFocus === 'below-bass' || (state.rangeFocus === 'both-extremes' && targetClef === 'bass');
+      let pool = [];
+
+      if (isAboveTreble) {
+        // Ledger lines above the Treble staff: G5 (39) through E6 (44)
+        pool = [39, 40, 41, 42, 43, 44];
+      } else if (isBelowBass) {
+        // Ledger lines below the Bass staff: A1 (12) through F2 (17)
+        pool = [12, 13, 14, 15, 16, 17];
+      } else if (state.level === 1) {
+        // Landmark notes + immediate neighbors (pedagogical anchor method)
+        pool = targetClef === 'treble'
+          ? [28, 29, 30, 31, 32, 33, 35] // C4, D4, E4, F4, G4, A4, C5
+          : [21, 22, 23, 24, 25, 26, 28]; // C3, D3, E3, F3, G3, A3, C4
+      } else if (state.level === 2) {
+        // Full staff
+        pool = targetClef === 'treble'
+          ? [28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38] // C4 - F5
+          : [18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28]; // G2 - C4
+      } else if (state.level === 3) {
+        // Ledger lines up to 2 above/below
+        pool = targetClef === 'treble'
+          ? [26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41] // A3 - B5
+          : [16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30];    // E2 - E4
+      } else {
+        // Wide range + occasional chromatic accidentals
+        pool = targetClef === 'treble'
+          ? [25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42] // G3 - C6
+          : [14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30];    // C2 - E4
+      }
+
+      // Avoid immediate repeat of previous exercise note
+      let diatonic = pickRandom(pool);
+      if (state.exercise && state.exercise.type === 'notes' && state.exercise.notes[0].pitch.diatonic === diatonic) {
+        diatonic = pickRandom(pool);
+      }
+
+      // Optional chromatic accidental on Levels 4-5
+      let overrideAcc = null;
+      if (state.level >= 4 && Math.random() < 0.32) {
+        overrideAcc = pickRandom(['#', 'b', '']);
+      }
+
+      const pitch = pitchFromDiatonic(diatonic, keyId, overrideAcc);
+
+      // Pedagogical teacher hint based on landmarks
+      let hint = `This note is ${pitch.displayName}${pitch.octave}. `;
+      if (targetClef === 'treble') {
+        if (diatonic === 28) hint += 'Middle C sits on its own ledger line just below the Treble staff.';
+        else if (diatonic === 32) hint += 'Treble G sits on the 2nd line—where the G-clef spiral curls!';
+        else if (diatonic === 35) hint += 'Treble C (C5) sits in the 3rd space from the bottom.';
+        else if (diatonic === 40) hint += 'A5 sits on the 1st ledger line above the Treble staff.';
+        else if (diatonic === 42) hint += 'High C (C6) sits on the 2nd ledger line above the Treble staff—a great high landmark!';
+        else if (diatonic === 44) hint += 'E6 sits on the 3rd ledger line above the Treble staff.';
+        else if (diatonic < 30) hint += `Count down from E4 (bottom line) or up from Middle C.`;
+        else if (diatonic > 38) hint += `Anchor on A5 (1st ledger line) or C6 (2nd ledger line) above the Treble staff.`;
+        else hint += `Remember spaces spell F–A–C–E and lines are E–G–B–D–F.`;
+      } else {
+        if (diatonic === 28) hint += 'Middle C sits on the first ledger line above the Bass staff.';
+        else if (diatonic === 24) hint += 'Bass F (F3) sits on the 4th line—right between the two dots of the Bass clef!';
+        else if (diatonic === 21) hint += 'Bass C (C3) sits in the 2nd space from the bottom.';
+        else if (diatonic === 16) hint += 'E2 sits on the 1st ledger line below the Bass staff.';
+        else if (diatonic === 14) hint += 'Low C (C2) sits on the 2nd ledger line below the Bass staff—a key low landmark!';
+        else if (diatonic === 12) hint += 'A1 sits on the 3rd ledger line below the Bass staff.';
+        else if (diatonic < 18) hint += `Anchor on E2 (1st ledger line) or C2 (2nd ledger line) below the Bass staff.`;
+        else hint += `Remember Bass spaces are A–C–E–G and lines are G–B–D–F–A.`;
+      }
+
+      const displayClef = (state.rangeFocus === 'above-treble')
+        ? 'treble'
+        : (state.rangeFocus === 'below-bass' ? 'bass' : state.clef);
+
+      return {
+        type: 'notes',
+        keyId,
+        displayClef,
+        activeClef: targetClef,
+        notes: [{ pitch, clef: targetClef, duration: 4, status: 'pending' }],
+        hint,
+        subtitle: 'Play the note on the piano or tap its note name below',
+      };
+    }
+
+    /**
+     * GENERATOR 2: CHORDS & INTERVALS
+     */
+    function generateChordExercise() {
+      const keyId = resolveKey();
+      const targetClef = resolveActiveClef();
+      const isAboveTreble = state.rangeFocus === 'above-treble' || (state.rangeFocus === 'both-extremes' && targetClef === 'treble');
+      const isBelowBass = state.rangeFocus === 'below-bass' || (state.rangeFocus === 'both-extremes' && targetClef === 'bass');
+
+      // Base root diatonic range comfortable for the clef or ledger-line focus
+      let rootRange = targetClef === 'treble' ? [28, 29, 30, 31, 32, 33] : [18, 19, 20, 21, 22, 23];
+      if (isAboveTreble) rootRange = [37, 38, 39, 40];
+      else if (isBelowBass) rootRange = [12, 13, 14, 15];
+      const rootDiatonic = pickRandom(rootRange);
+
+      let notes = [];
+      let label = '';
+      let options = [];
+      let hint = '';
+
+      if (state.level === 1) {
+        // Intervals: 2nd, 3rd, 5th
+        const intervals = [
+          { steps: 1, name: '2nd', tip: 'A 2nd steps directly from a line to the adjacent space (notes sit side-by-side).' },
+          { steps: 2, name: '3rd', tip: 'A 3rd stacks line-to-line or space-to-space.' },
+          { steps: 4, name: '5th', tip: 'A 5th skips one line (or space) in between the two notes.' },
+        ];
+        const chosen = pickRandom(intervals);
+        const p1 = pitchFromDiatonic(rootDiatonic, keyId);
+        const p2 = pitchFromDiatonic(rootDiatonic + chosen.steps, keyId);
+        notes = [p1, p2];
+        label = `Interval: ${chosen.name}`;
+        options = ['Interval: 2nd', 'Interval: 3rd', 'Interval: 4th', 'Interval: 5th'];
+        hint = `${chosen.tip} Notes: ${p1.displayName} & ${p2.displayName}.`;
+      } else if (state.level === 2) {
+        // Root position diatonic triads (Major / Minor)
+        const p1 = pitchFromDiatonic(rootDiatonic, keyId);
+        const p2 = pitchFromDiatonic(rootDiatonic + 2, keyId);
+        const p3 = pitchFromDiatonic(rootDiatonic + 4, keyId);
+        notes = [p1, p2, p3];
+        const quality = classifyTriad(notes);
+        label = `${p1.displayName} ${quality}`;
+        options = buildChordOptions(p1.displayName, quality, ['Major', 'Minor', 'Dim']);
+        hint = `Root-position triad stacked evenly (all lines or all spaces). Root is the bottom note: ${p1.displayName}.`;
+      } else if (state.level === 3) {
+        // Triads with Root, 1st, or 2nd inversion
+        const inv = pickRandom([0, 1, 2]);
+        const base = [
+          pitchFromDiatonic(rootDiatonic, keyId),
+          pitchFromDiatonic(rootDiatonic + 2, keyId),
+          pitchFromDiatonic(rootDiatonic + 4, keyId)
+        ];
+        const quality = classifyTriad(base);
+        const rootName = base[0].displayName;
+        if (inv === 1) {
+          notes = [base[1], base[2], pitchFromDiatonic(rootDiatonic + 7, keyId)];
+        } else if (inv === 2) {
+          notes = [base[2], pitchFromDiatonic(rootDiatonic + 7, keyId), pitchFromDiatonic(rootDiatonic + 9, keyId)];
+        } else {
+          notes = base;
+        }
+        const invLabel = inv === 0 ? 'Root Pos.' : (inv === 1 ? '1st Inv.' : '2nd Inv.');
+        label = `${rootName} ${quality} (${invLabel})`;
+        options = [
+          `${rootName} ${quality} (Root Pos.)`,
+          `${rootName} ${quality} (1st Inv.)`,
+          `${rootName} ${quality} (2nd Inv.)`,
+          `${notes[0].displayName} Major (Root Pos.)`
+        ].filter((v, i, a) => a.indexOf(v) === i);
+        while (options.length < 4) options.push(`${LETTERS[Math.floor(Math.random()*7)]} Minor (Root Pos.)`);
+        hint = inv === 0
+          ? `Stacked evenly like a snowman = Root Position (${rootName} ${quality}).`
+          : (inv === 1
+            ? `Gap of a 4th is at the TOP → 1st Inversion! The root (${rootName}) is the top note.`
+            : `Gap of a 4th is at the BOTTOM → 2nd Inversion! The root (${rootName}) is the middle note.`);
+      } else {
+        // Levels 4 & 5: 7th Chords (Maj7, Dom7, Min7, Half-Dim7)
+        const p1 = pitchFromDiatonic(rootDiatonic, keyId);
+        const p2 = pitchFromDiatonic(rootDiatonic + 2, keyId);
+        const p3 = pitchFromDiatonic(rootDiatonic + 4, keyId);
+        const p4 = pitchFromDiatonic(rootDiatonic + 6, keyId);
+        notes = [p1, p2, p3, p4];
+        const quality = classifySeventh(notes);
+        label = `${p1.displayName} ${quality}`;
+        options = buildChordOptions(p1.displayName, quality, ['Maj7', 'Dom7', 'Min7', 'm7♭5']);
+        hint = `Four-note 7th chord built on ${p1.displayName}: ${notes.map(n => n.displayName).join(' – ')}.`;
+      }
+
+      // Shuffle multiple choice options
+      options = options.sort(() => Math.random() - 0.5);
+
+      const displayClef = (state.rangeFocus === 'above-treble')
+        ? 'treble'
+        : (state.rangeFocus === 'below-bass' ? 'bass' : state.clef);
+
+      return {
+        type: 'chords',
+        keyId,
+        displayClef,
+        activeClef: targetClef,
+        chordNotes: notes.map(pitch => ({ pitch, clef: targetClef, status: 'pending' })),
+        answerLabel: label,
+        options,
+        hint,
+        subtitle: 'Identify the harmony below OR play all its notes on the piano',
+      };
+    }
+
+    function classifyTriad(notes) {
+      const iv1 = notes[1].midi - notes[0].midi;
+      const iv2 = notes[2].midi - notes[1].midi;
+      if (iv1 === 4 && iv2 === 3) return 'Major';
+      if (iv1 === 3 && iv2 === 4) return 'Minor';
+      if (iv1 === 3 && iv2 === 3) return 'Dim';
+      if (iv1 === 4 && iv2 === 4) return 'Aug';
+      return 'Triad';
+    }
+
+    function classifySeventh(notes) {
+      const iv1 = notes[1].midi - notes[0].midi;
+      const iv2 = notes[2].midi - notes[1].midi;
+      const iv3 = notes[3].midi - notes[2].midi;
+      if (iv1 === 4 && iv2 === 3 && iv3 === 4) return 'Maj7';
+      if (iv1 === 4 && iv2 === 3 && iv3 === 3) return 'Dom7';
+      if (iv1 === 3 && iv2 === 4 && iv3 === 3) return 'Min7';
+      if (iv1 === 3 && iv2 === 3 && iv3 === 4) return 'm7♭5';
+      return '7th';
+    }
+
+    function buildChordOptions(rootName, correctQuality, qualities) {
+      const opts = new Set([`${rootName} ${correctQuality}`]);
+      for (const q of qualities) {
+        if (opts.size >= 4) break;
+        opts.add(`${rootName} ${q}`);
+      }
+      return Array.from(opts);
+    }
+
+    /**
+     * GENERATOR 3: MELODIC PHRASES
+     */
+    function generatePhraseExercise() {
+      const keyId = resolveKey();
+      const targetClef = resolveActiveClef();
+      const isAboveTreble = state.rangeFocus === 'above-treble' || (state.rangeFocus === 'both-extremes' && targetClef === 'treble');
+      const isBelowBass = state.rangeFocus === 'below-bass' || (state.rangeFocus === 'both-extremes' && targetClef === 'bass');
+
+      // Starting anchor near tonic of key in the clef's comfortable middle range (or ledger extreme)
+      const keyRootLetter = keyId[0];
+      const baseOct = targetClef === 'treble' ? 4 : 3;
+      const tonicDiatonic = baseOct * 7 + LETTERS.indexOf(keyRootLetter);
+      // Adjust if too high in bass or too low in treble
+      let startDiatonic = tonicDiatonic;
+      if (targetClef === 'treble' && startDiatonic > 34) startDiatonic -= 7;
+      if (targetClef === 'bass' && startDiatonic > 25) startDiatonic -= 7;
+
+      let minD = targetClef === 'treble' ? 28 : 18;
+      let maxD = targetClef === 'treble' ? (state.level >= 3 ? 40 : 37) : (state.level >= 3 ? 28 : 26);
+
+      if (isAboveTreble) {
+        minD = 38; // F5
+        maxD = 44; // E6
+        startDiatonic = pickRandom([39, 40, 42]);
+      } else if (isBelowBass) {
+        minD = 12; // A1
+        maxD = 18; // G2
+        startDiatonic = pickRandom([14, 16, 17]);
+      }
+
+      // Phrase rhythm durations (in beats, summing to 1 or 2 measures of 4/4)
+      let durationTemplates = [[1, 1, 1, 1]];
+      if (state.level === 2) {
+        durationTemplates = [
+          [1, 1, 2, 1, 1, 2],
+          [1, 1, 1, 1, 2, 2],
+          [2, 1, 1, 1, 1, 2],
+        ];
+      } else if (state.level === 3) {
+        durationTemplates = [
+          [1, 0.5, 0.5, 1, 1, 1.5, 0.5, 2],
+          [1.5, 0.5, 1, 1, 0.5, 0.5, 1, 2],
+          [1, 1, 0.5, 0.5, 1, 1, 1, 2],
+        ];
+      } else if (state.level >= 4) {
+        durationTemplates = [
+          [0.5, 0.5, 1, 1.5, 0.5, 0.5, 0.5, 1, 2],
+          [1.5, 0.5, 0.5, 0.5, 1, 1, 0.5, 0.5, 2],
+          [1, 0.5, 0.5, 0.5, 0.5, 1, 1.5, 0.5, 2],
+        ];
+      }
+      const durations = pickRandom(durationTemplates);
+
+      // Generate musically natural melodic contour
+      let curr = startDiatonic;
+      const stepOptions = state.level === 1
+        ? [-1, 1, -1, 1, 0]
+        : (state.level === 2 ? [-2, -1, 1, 2] : [-4, -3, -2, -1, 1, 2, 3, 4]);
+
+      const notes = [];
+      for (let i = 0; i < durations.length; i++) {
+        if (i === 0) {
+          curr = startDiatonic;
+        } else if (i === durations.length - 1) {
+          // Resolve cleanly toward tonic or 5th
+          curr = Math.abs(curr - startDiatonic) <= 3 ? startDiatonic : curr + (startDiatonic > curr ? 1 : -1);
+        } else {
+          let step = pickRandom(stepOptions);
+          if (curr + step > maxD || curr + step < minD) step = -step;
+          curr = Math.max(minD, Math.min(maxD, curr + step));
+        }
+
+        // Occasional chromatic passing tone on Levels 4-5
+        let overrideAcc = null;
+        if (state.level >= 4 && i > 0 && i < durations.length - 1 && Math.random() < 0.16) {
+          overrideAcc = pickRandom(['#', 'b']);
+        }
+
+        const pitch = pitchFromDiatonic(curr, keyId, overrideAcc);
+        notes.push({
+          pitch,
+          clef: targetClef,
+          duration: durations[i],
+          status: i === 0 ? 'active' : 'pending',
+        });
+      }
+
+      const displayClef = (state.rangeFocus === 'above-treble')
+        ? 'treble'
+        : (state.rangeFocus === 'below-bass' ? 'bass' : state.clef);
+
+      return {
+        type: 'phrases',
+        keyId,
+        timeSig: [4, 4],
+        displayClef,
+        activeClef: targetClef,
+        notes,
+        hint: `Starts on ${notes[0].pitch.displayName}${notes[0].pitch.octave} in ${KEY_SIGNATURES[keyId].name}. Scan the intervals between consecutive notes before playing!`,
+        subtitle: `Play the ${notes.length}-note phrase sequentially on the piano`,
+      };
+    }
+
+    /**
+     * GENERATOR 4: RHYTHMS
+     */
+    function generateRhythmExercise() {
+      // Each item: { dur: beats, rest: boolean }
+      // All patterns sum to 4 beats (1 bar of 4/4) or 8 beats (2 bars of 4/4)
+      let patterns = [];
+      let timeSig = [4, 4];
+
+      if (state.level === 1) {
+        patterns = [
+          [{dur:1},{dur:1},{dur:2}],
+          [{dur:1},{dur:1},{dur:1,rest:true},{dur:1}],
+          [{dur:2},{dur:1},{dur:1}],
+          [{dur:1},{dur:1,rest:true},{dur:2}],
+          [{dur:1},{dur:1},{dur:1},{dur:1}],
+        ];
+      } else if (state.level === 2) {
+        patterns = [
+          [{dur:1},{dur:0.5},{dur:0.5},{dur:1},{dur:1}],
+          [{dur:0.5},{dur:0.5},{dur:1},{dur:0.5},{dur:0.5},{dur:1}],
+          [{dur:1},{dur:1,rest:true},{dur:0.5},{dur:0.5},{dur:1}],
+          [{dur:2},{dur:0.5},{dur:0.5},{dur:1}],
+        ];
+      } else if (state.level === 3) {
+        patterns = [
+          [{dur:1.5},{dur:0.5},{dur:1},{dur:1}],
+          [{dur:1},{dur:1.5},{dur:0.5},{dur:1}],
+          [{dur:0.5},{dur:0.5},{dur:1.5},{dur:0.5},{dur:1}],
+          [{dur:1.5},{dur:0.5},{dur:0.5},{dur:0.5},{dur:1,rest:true}],
+        ];
+      } else if (state.level === 4) {
+        patterns = [
+          [{dur:0.5},{dur:1},{dur:0.5},{dur:1},{dur:1}],
+          [{dur:1},{dur:0.25},{dur:0.25},{dur:0.25},{dur:0.25},{dur:1},{dur:1}],
+          [{dur:0.5},{dur:1},{dur:0.5},{dur:0.5},{dur:0.5},{dur:1}],
+          [{dur:0.25},{dur:0.25},{dur:0.25},{dur:0.25},{dur:1},{dur:1.5},{dur:0.5}],
+        ];
+      } else {
+        patterns = [
+          [{dur:0.5},{dur:1},{dur:0.5},{dur:0.25},{dur:0.25},{dur:0.25},{dur:0.25},{dur:1}],
+          [{dur:0.75},{dur:0.25},{dur:1},{dur:0.5},{dur:1},{dur:0.5}],
+          [{dur:0.5,rest:true},{dur:0.5},{dur:0.5},{dur:0.5},{dur:0.25},{dur:0.25},{dur:0.5},{dur:1}],
+          [{dur:1.5},{dur:0.25},{dur:0.25},{dur:0.5},{dur:1},{dur:0.5}],
+        ];
+      }
+
+      // Combine 2 measures for Level 2+ (8 beats total), or 1 measure for Level 1 (4 beats)
+      const bar1 = pickRandom(patterns).map(x => ({ ...x, rest: !!x.rest, status: 'pending' }));
+      const bar2 = state.level >= 2
+        ? pickRandom(patterns).map(x => ({ ...x, rest: !!x.rest, status: 'pending' }))
+        : [];
+      const items = [...bar1, ...bar2];
+
+      // Compute exact beat start times
+      let beatCursor = 0;
+      items.forEach(item => {
+        item.startBeat = beatCursor;
+        beatCursor += item.dur;
+      });
+
+      const totalBeats = beatCursor;
+
+      return {
+        type: 'rhythms',
+        keyId: 'C',
+        timeSig,
+        totalBeats,
+        items,
+        hint: `Count "${state.level >= 4 ? '1 e & a 2 e & a' : (state.level >= 2 ? '1 & 2 & 3 & 4 &' : '1 – 2 – 3 – 4')}" steadily at ${state.bpm} BPM. Press "Play Answer" to hear it first!`,
+        subtitle: `Tap the rhythm (${totalBeats / 4} ${totalBeats === 4 ? 'measure' : 'measures'} in 4/4) at ${state.bpm} BPM`,
+      };
+    }
+
+    // ---------------------------------------------------------------------------
+    // 5. CUSTOM SVG MUSIC NOTATION ENGRAVER
+    // ---------------------------------------------------------------------------
+    function renderMusicStaff() {
+      const container = document.getElementById('staff-container');
+      const ex = state.exercise;
+      if (!ex) return;
+
+      const isDark = document.documentElement.classList.contains('dark');
+      const ink = isDark ? '#E2E8F0' : '#1E293B';
+      const staffLineColor = isDark ? '#475569' : '#64748B';
+
+      // Rhythm-only single-line percussion staff
+      if (ex.type === 'rhythms') {
+        container.innerHTML = buildRhythmSVG(ex, ink, staffLineColor);
+        return;
+      }
+
+      // Pitch-based staff (Treble, Bass, or Grand Staff)
+      const showGrand = ex.displayClef === 'grand';
+      const lineSpacing = 12;
+      const stepY = lineSpacing / 2; // 6px per diatonic step
+
+      const svgWidth = 680;
+      const svgHeight = showGrand ? 270 : 190;
+      const trebleBottomY = showGrand ? 112 : 118;
+      const bassBottomY = showGrand ? 212 : 118;
+
+      const staffLeft = 36;
+      const staffRight = svgWidth - 28;
+
+      let svg = `<svg viewBox="0 0 ${svgWidth} ${svgHeight}" class="w-full h-auto max-h-[260px]" role="img" aria-label="Music Notation Staff">`;
+
+      // Helper to draw 5 staff lines
+      const drawFiveLines = (bottomY) => {
+        let out = '';
+        for (let i = 0; i < 5; i++) {
+          const y = bottomY - i * lineSpacing;
+          out += `<line x1="${staffLeft}" y1="${y}" x2="${staffRight}" y2="${y}" stroke="${staffLineColor}" stroke-width="1.2" />`;
+        }
+        return out;
+      };
+
+      // Draw staves + clefs
+      if (showGrand) {
+        svg += drawFiveLines(trebleBottomY);
+        svg += drawFiveLines(bassBottomY);
+        // Connecting vertical bar & brace
+        svg += `<line x1="${staffLeft}" y1="${trebleBottomY - 48}" x2="${staffLeft}" y2="${bassBottomY}" stroke="${ink}" stroke-width="2" />`;
+        svg += `<path d="M ${staffLeft - 4} ${trebleBottomY - 48} C ${staffLeft - 18} ${trebleBottomY - 12}, ${staffLeft - 6} ${(trebleBottomY + bassBottomY - 48)/2}, ${staffLeft - 18} ${(trebleBottomY + bassBottomY - 48)/2} C ${staffLeft - 6} ${(trebleBottomY + bassBottomY - 48)/2}, ${staffLeft - 18} ${bassBottomY - 36}, ${staffLeft - 4} ${bassBottomY}" fill="none" stroke="${ink}" stroke-width="2.2" />`;
+        // End double barline
+        svg += `<line x1="${staffRight - 5}" y1="${trebleBottomY - 48}" x2="${staffRight - 5}" y2="${bassBottomY}" stroke="${ink}" stroke-width="1.2" />`;
+        svg += `<line x1="${staffRight}" y1="${trebleBottomY - 48}" x2="${staffRight}" y2="${bassBottomY}" stroke="${ink}" stroke-width="3.2" />`;
+        svg += drawTrebleClef(staffLeft + 8, trebleBottomY, ink);
+        svg += drawBassClef(staffLeft + 10, bassBottomY, ink);
+      } else {
+        const bY = ex.activeClef === 'treble' ? trebleBottomY : bassBottomY;
+        svg += drawFiveLines(bY);
+        svg += `<line x1="${staffLeft}" y1="${bY - 48}" x2="${staffLeft}" y2="${bY}" stroke="${ink}" stroke-width="1.8" />`;
+        svg += `<line x1="${staffRight - 5}" y1="${bY - 48}" x2="${staffRight - 5}" y2="${bY}" stroke="${ink}" stroke-width="1.2" />`;
+        svg += `<line x1="${staffRight}" y1="${bY - 48}" x2="${staffRight}" y2="${bY}" stroke="${ink}" stroke-width="3.2" />`;
+        svg += ex.activeClef === 'treble'
+          ? drawTrebleClef(staffLeft + 8, bY, ink)
+          : drawBassClef(staffLeft + 10, bY, ink);
+      }
+
+      // Key Signature
+      const keyObj = KEY_SIGNATURES[ex.keyId];
+      let cursorX = staffLeft + 58;
+      if (keyObj && keyObj.count > 0) {
+        const clefsToDraw = showGrand ? ['treble', 'bass'] : [ex.activeClef];
+        clefsToDraw.forEach(c => {
+          const bY = c === 'treble' ? trebleBottomY : bassBottomY;
+          const refD = c === 'treble' ? 30 : 18;
+          const positions = KEY_SIG_POSITIONS[c][keyObj.type];
+          for (let i = 0; i < keyObj.count; i++) {
+            const y = bY - (positions[i] - refD) * stepY;
+            const x = cursorX + i * 11;
+            svg += drawAccidentalGlyph(keyObj.type, x, y, ink, 0.92);
+          }
+        });
+        cursorX += keyObj.count * 11 + 12;
+      }
+
+      // Time Signature (for phrases)
+      if (ex.type === 'phrases') {
+        const clefsToDraw = showGrand ? ['treble', 'bass'] : [ex.activeClef];
+        clefsToDraw.forEach(c => {
+          const bY = c === 'treble' ? trebleBottomY : bassBottomY;
+          svg += `<text x="${cursorX + 6}" y="${bY - 26}" font-family="Newsreader, Georgia, serif" font-size="26" font-weight="700" fill="${ink}" text-anchor="middle">${ex.timeSig[0]}</text>`;
+          svg += `<text x="${cursorX + 6}" y="${bY - 4}" font-family="Newsreader, Georgia, serif" font-size="26" font-weight="700" fill="${ink}" text-anchor="middle">${ex.timeSig[1]}</text>`;
+        });
+        cursorX += 28;
+      }
+
+      // Helper: note Y coordinate
+      const getNoteY = (diatonic, clef) => {
+        const bY = clef === 'treble' ? trebleBottomY : bassBottomY;
+        const refD = clef === 'treble' ? 30 : 18;
+        return bY - (diatonic - refD) * stepY;
+      };
+
+      // Helper: color by note status
+      const getStatusColor = (status) => {
+        if (status === 'correct') return '#059669'; // emerald
+        if (status === 'wrong') return '#E11D48';   // rose
+        if (status === 'active') return '#4F46E5';  // indigo
+        if (status === 'playback') return '#D97706'; // amber
+        return ink;
+      };
+
+      // Helper: draw ledger lines for a pitch
+      const drawLedgers = (diatonic, clef, x, width = 26) => {
+        let out = '';
+        const lowLine = clef === 'treble' ? 30 : 18;
+        const highLine = clef === 'treble' ? 38 : 26;
+        if (diatonic <= lowLine - 2) {
+          for (let d = lowLine - 2; d >= diatonic; d -= 2) {
+            const y = getNoteY(d, clef);
+            out += `<line x1="${x - width/2}" y1="${y}" x2="${x + width/2}" y2="${y}" stroke="${staffLineColor}" stroke-width="1.4" />`;
+          }
+        }
+        if (diatonic >= highLine + 2) {
+          for (let d = highLine + 2; d <= diatonic; d += 2) {
+            const y = getNoteY(d, clef);
+            out += `<line x1="${x - width/2}" y1="${y}" x2="${x + width/2}" y2="${y}" stroke="${staffLineColor}" stroke-width="1.4" />`;
+          }
+        }
+        return out;
+      };
+
+      // --- RENDER SINGLE NOTE ---
+      if (ex.type === 'notes') {
+        const n = ex.notes[0];
+        const x = (cursorX + staffRight) / 2;
+        const y = getNoteY(n.pitch.diatonic, n.clef);
+        const color = getStatusColor(n.status);
+        svg += drawLedgers(n.pitch.diatonic, n.clef, x, 30);
+
+        const dispAcc = getDisplayedAccidental(n.pitch, ex.keyId);
+        if (dispAcc) {
+          svg += drawAccidentalGlyph(dispAcc, x - 20, y, color, 1.05);
+        }
+        // Whole note head for clarity
+        svg += `<ellipse cx="${x}" cy="${y}" rx="8.5" ry="6" fill="none" stroke="${color}" stroke-width="2.6" transform="rotate(-12 ${x} ${y})" />`;
+      }
+
+      // --- RENDER CHORD / INTERVAL ---
+      if (ex.type === 'chords') {
+        const x = (cursorX + staffRight) / 2;
+        const sorted = [...ex.chordNotes].sort((a, b) => a.pitch.diatonic - b.pitch.diatonic);
+
+        // Determine if any adjacent pair is a 2nd (needs horizontal offset)
+        let prevD = -999;
+        let offsetNext = false;
+        sorted.forEach((cn, idx) => {
+          const isSecond = (cn.pitch.diatonic - prevD) === 1;
+          const noteX = (isSecond && !offsetNext) ? x + 15 : x;
+          offsetNext = isSecond && !offsetNext;
+          prevD = cn.pitch.diatonic;
+
+          const y = getNoteY(cn.pitch.diatonic, cn.clef);
+          const color = getStatusColor(cn.status);
+          svg += drawLedgers(cn.pitch.diatonic, cn.clef, noteX, 28);
+
+          const dispAcc = getDisplayedAccidental(cn.pitch, ex.keyId);
+          if (dispAcc) {
+            svg += drawAccidentalGlyph(dispAcc, x - 22 - (idx % 2) * 10, y, color, 0.95);
+          }
+          svg += `<ellipse cx="${noteX}" cy="${y}" rx="7.8" ry="5.6" fill="none" stroke="${color}" stroke-width="2.5" transform="rotate(-12 ${noteX} ${y})" />`;
+        });
+      }
+
+      // --- RENDER MELODIC PHRASE ---
+      if (ex.type === 'phrases') {
+        const availW = staffRight - cursorX - 36;
+        const count = ex.notes.length;
+        const spacing = availW / Math.max(count, 1);
+
+        let beatAccum = 0;
+        ex.notes.forEach((n, idx) => {
+          // Draw measure barline every 4 beats
+          if (beatAccum > 0 && beatAccum % 4 === 0) {
+            const barX = cursorX + idx * spacing + 4;
+            const bY = n.clef === 'treble' ? trebleBottomY : bassBottomY;
+            if (showGrand) {
+              svg += `<line x1="${barX}" y1="${trebleBottomY - 48}" x2="${barX}" y2="${bassBottomY}" stroke="${staffLineColor}" stroke-width="1.3" />`;
+            } else {
+              svg += `<line x1="${barX}" y1="${bY - 48}" x2="${barX}" y2="${bY}" stroke="${staffLineColor}" stroke-width="1.3" />`;
+            }
+          }
+
+          const x = cursorX + idx * spacing + spacing * 0.55;
+          const y = getNoteY(n.pitch.diatonic, n.clef);
+          const color = getStatusColor(n.status);
+
+          // Highlight halo on active note
+          if (n.status === 'active' || n.status === 'playback') {
+            svg += `<circle cx="${x}" cy="${y}" r="14" fill="${color}" opacity="0.16" />`;
+          }
+
+          svg += drawLedgers(n.pitch.diatonic, n.clef, x, 24);
+
+          const dispAcc = getDisplayedAccidental(n.pitch, ex.keyId);
+          if (dispAcc) {
+            svg += drawAccidentalGlyph(dispAcc, x - 16, y, color, 0.9);
+          }
+
+          // Stem direction: middle line is 34 (Treble) or 22 (Bass)
+          const midLine = n.clef === 'treble' ? 34 : 22;
+          const stemUp = n.pitch.diatonic < midLine;
+          const isOpen = n.duration >= 2;
+          const isDotted = n.duration === 1.5 || n.duration === 3;
+          const isEighth = n.duration === 0.5;
+
+          // Notehead
+          if (isOpen) {
+            svg += `<ellipse cx="${x}" cy="${y}" rx="7" ry="5.2" fill="none" stroke="${color}" stroke-width="2.2" transform="rotate(-18 ${x} ${y})" />`;
+          } else {
+            svg += `<ellipse cx="${x}" cy="${y}" rx="6.8" ry="5" fill="${color}" transform="rotate(-18 ${x} ${y})" />`;
+          }
+
+          // Stem
+          if (n.duration < 4) {
+            const stemX = stemUp ? x + 6 : x - 6;
+            const stemY2 = stemUp ? y - 34 : y + 34;
+            svg += `<line x1="${stemX}" y1="${y}" x2="${stemX}" y2="${stemY2}" stroke="${color}" stroke-width="1.8" />`;
+
+            // Eighth flag
+            if (isEighth) {
+              if (stemUp) {
+                svg += `<path d="M ${stemX} ${stemY2} C ${stemX + 10} ${stemY2 + 6}, ${stemX + 11} ${stemY2 + 16}, ${stemX + 4} ${stemY2 + 22}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" />`;
+              } else {
+                svg += `<path d="M ${stemX} ${stemY2} C ${stemX + 10} ${stemY2 - 6}, ${stemX + 11} ${stemY2 - 16}, ${stemX + 4} ${stemY2 - 22}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" />`;
+              }
+            }
+          }
+
+          // Augmentation dot
+          if (isDotted) {
+            const dotY = (n.pitch.diatonic % 2 === 0) ? y - 4 : y;
+            svg += `<circle cx="${x + 12}" cy="${dotY}" r="2.3" fill="${color}" />`;
+          }
+
+          beatAccum += n.duration;
+        });
+      }
+
+      svg += `</svg>`;
+      container.innerHTML = svg;
+    }
+
+    /**
+     * Build Single-Line Rhythm SVG with accurate notes, rests, dots, and flags
+     */
+    function buildRhythmSVG(ex, ink, lineColor) {
+      const w = 680;
+      const h = 155;
+      const midY = 86;
+      const left = 36;
+      const right = w - 28;
+
+      let svg = `<svg viewBox="0 0 ${w} ${h}" class="w-full h-auto max-h-[210px]" role="img" aria-label="Rhythm Notation">`;
+
+      // Single percussion line
+      svg += `<line x1="${left}" y1="${midY}" x2="${right}" y2="${midY}" stroke="${lineColor}" stroke-width="1.6" />`;
+      // Start percussion clef (two thick vertical bars)
+      svg += `<rect x="${left + 8}" y="${midY - 12}" width="4" height="24" rx="1" fill="${ink}" />`;
+      svg += `<rect x="${left + 16}" y="${midY - 12}" width="4" height="24" rx="1" fill="${ink}" />`;
+
+      // Time signature 4/4
+      svg += `<text x="${left + 40}" y="${midY - 6}" font-family="Newsreader, Georgia, serif" font-size="24" font-weight="700" fill="${ink}" text-anchor="middle">${ex.timeSig[0]}</text>`;
+      svg += `<text x="${left + 40}" y="${midY + 20}" font-family="Newsreader, Georgia, serif" font-size="24" font-weight="700" fill="${ink}" text-anchor="middle">${ex.timeSig[1]}</text>`;
+
+      // End double barline
+      svg += `<line x1="${right - 5}" y1="${midY - 22}" x2="${right - 5}" y2="${midY + 22}" stroke="${ink}" stroke-width="1.2" />`;
+      svg += `<line x1="${right}" y1="${midY - 22}" x2="${right}" y2="${midY + 22}" stroke="${ink}" stroke-width="3.2" />`;
+
+      const startX = left + 74;
+      const usableW = right - startX - 24;
+      const pxPerBeat = usableW / ex.totalBeats;
+
+      // Measure barline at beat 4 if 2 measures
+      if (ex.totalBeats > 4) {
+        const barX = startX + 4 * pxPerBeat - 8;
+        svg += `<line x1="${barX}" y1="${midY - 22}" x2="${barX}" y2="${midY + 22}" stroke="${lineColor}" stroke-width="1.5" />`;
+      }
+
+      // Draw subtle beat numbers underneath
+      for (let b = 0; b < ex.totalBeats; b++) {
+        const bx = startX + b * pxPerBeat + 8;
+        svg += `<text x="${bx}" y="${midY + 46}" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="${lineColor}" opacity="0.7" text-anchor="middle">${(b % 4) + 1}</text>`;
+      }
+
+      ex.items.forEach((item, idx) => {
+        const x = startX + item.startBeat * pxPerBeat + 8;
+        let color = ink;
+        if (item.status === 'playback') color = '#D97706';
+        else if (item.status === 'correct') color = '#059669';
+        else if (item.status === 'wrong') color = '#E11D48';
+
+        if (item.status === 'playback') {
+          svg += `<circle cx="${x}" cy="${midY}" r="15" fill="#D97706" opacity="0.2" />`;
+        }
+
+        if (item.rest) {
+          // Draw crisp rest symbol
+          if (item.dur >= 1) {
+            // Quarter rest stylized path
+            svg += `<path d="M ${x - 2} ${midY - 14} L ${x + 5} ${midY - 5} L ${x - 3} ${midY + 2} L ${x + 4} ${midY + 11} C ${x - 2} ${midY + 11}, ${x - 4} ${midY + 16}, ${x + 2} ${midY + 19}" fill="none" stroke="${color}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />`;
+          } else {
+            // Eighth rest
+            svg += `<circle cx="${x - 2}" cy="${midY - 5}" r="2.6" fill="${color}" />`;
+            svg += `<path d="M ${x} ${midY - 4} Q ${x + 5} ${midY - 2} ${x + 6} ${midY - 8} L ${x - 1} ${midY + 13}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" />`;
+          }
+          return;
+        }
+
+        const isOpen = item.dur >= 2;
+        const isDotted = item.dur === 1.5 || item.dur === 0.75;
+        const isEighth = item.dur === 0.5 || item.dur === 0.75;
+        const isSixteenth = item.dur === 0.25;
+
+        // Notehead
+        if (isOpen) {
+          svg += `<ellipse cx="${x}" cy="${midY}" rx="7.2" ry="5.4" fill="none" stroke="${color}" stroke-width="2.3" transform="rotate(-18 ${x} ${midY})" />`;
+        } else {
+          svg += `<ellipse cx="${x}" cy="${midY}" rx="7" ry="5.2" fill="${color}" transform="rotate(-18 ${x} ${midY})" />`;
+        }
+
+        // Stem up
+        if (item.dur < 4) {
+          const sx = x + 6;
+          const sy2 = midY - 36;
+          svg += `<line x1="${sx}" y1="${midY}" x2="${sx}" y2="${sy2}" stroke="${color}" stroke-width="1.9" />`;
+          if (isEighth || isSixteenth) {
+            svg += `<path d="M ${sx} ${sy2} C ${sx + 10} ${sy2 + 5}, ${sx + 11} ${sy2 + 15}, ${sx + 4} ${sy2 + 20}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" />`;
+          }
+          if (isSixteenth) {
+            svg += `<path d="M ${sx} ${sy2 + 8} C ${sx + 10} ${sy2 + 13}, ${sx + 11} ${sy2 + 23}, ${sx + 4} ${sy2 + 28}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" />`;
+          }
+        }
+
+        // Dot
+        if (isDotted) {
+          svg += `<circle cx="${x + 12}" cy="${midY - 5}" r="2.4" fill="${color}" />`;
+        }
+      });
+
+      svg += `</svg>`;
+      return svg;
+    }
+
+    /**
+     * Clean Vector Treble Clef (G-Clef) anchored to bottomLineY
+     */
+    function drawTrebleClef(x, bottomY, color) {
+      // Positioned so the spiral wraps cleanly around line 2 (G4 = bottomY - 12)
+      const gY = bottomY - 12;
+      return `
+        <g transform="translate(${x}, ${gY})" fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M 10 22 C 3 22, 1 16, 6 14 C 9 13, 12 16, 10 19" fill="${color}" stroke="none"/>
+          <path d="M 10 22 C 16 22, 16 14, 15 6 L 11 -34 C 10 -44, 18 -46, 20 -38 C 22 -28, 12 -18, 4 -10 C -3 -2, 0 11, 11 11 C 21 11, 24 1, 18 -5 C 12 -10, 5 -5, 7 2 C 8 6, 13 7, 15 4" />
+        </g>
+      `;
+    }
+
+    /**
+     * Clean Vector Bass Clef (F-Clef) anchored to bottomLineY
+     */
+    function drawBassClef(x, bottomY, color) {
+      // Line 4 (F3) is bottomY - 36
+      const fY = bottomY - 36;
+      return `
+        <g transform="translate(${x}, ${fY})">
+          <circle cx="5" cy="0" r="3.6" fill="${color}" />
+          <path d="M 4 0 C 4 -11, 20 -11, 20 2 C 20 14, 10 22, 1 28" fill="none" stroke="${color}" stroke-width="2.6" stroke-linecap="round" />
+          <circle cx="26" cy="-5" r="2.3" fill="${color}" />
+          <circle cx="26" cy="6" r="2.3" fill="${color}" />
+        </g>
+      `;
+    }
+
+    /**
+     * Clean Accidental Glyphs (#, b, n)
+     */
+    function drawAccidentalGlyph(type, x, y, color, scale = 1) {
+      if (type === '#') {
+        return `
+          <g transform="translate(${x}, ${y}) scale(${scale})" stroke="${color}" stroke-width="1.5" stroke-linecap="round">
+            <line x1="-3" y1="-9" x2="-3" y2="9" />
+            <line x1="3" y1="-10" x2="3" y2="8" />
+            <line x1="-6" y1="-2" x2="6" y2="-4.5" stroke-width="2.1" />
+            <line x1="-6" y1="4.5" x2="6" y2="2" stroke-width="2.1" />
+          </g>
+        `;
+      }
+      if (type === 'b') {
+        return `
+          <g transform="translate(${x}, ${y}) scale(${scale})" fill="none" stroke="${color}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="-3" y1="-13" x2="-3" y2="5" />
+            <path d="M -3 -2 C 3 -6, 6 1, -3 5" />
+          </g>
+        `;
+      }
+      if (type === 'n') {
+        return `
+          <g transform="translate(${x}, ${y}) scale(${scale})" stroke="${color}" stroke-width="1.5" stroke-linecap="round">
+            <line x1="-3" y1="-10" x2="-3" y2="4" />
+            <line x1="3" y1="-4" x2="3" y2="10" />
+            <line x1="-3" y1="-3" x2="3" y2="-5" stroke-width="2" />
+            <line x1="-3" y1="4" x2="3" y2="2" stroke-width="2" />
+          </g>
+        `;
+      }
+      return '';
+    }
+
+    // ---------------------------------------------------------------------------
+    // 6. INTERACTIVE PIANO KEYBOARD
+    // ---------------------------------------------------------------------------
+    const PIANO_WHITE_OFFSETS = [0, 2, 4, 5, 7, 9, 11];
+    const PIANO_BLACK_AFTER = { 0: 1, 2: 3, 5: 6, 7: 8, 9: 10 }; // white semitone -> black semitone
+
+    function renderPiano() {
+      const container = document.getElementById('piano-keys');
+      container.innerHTML = '';
+
+      const octaves = 2; // 2 full octaves (14 white keys) — crisp and responsive
+      const startOct = state.pianoStartOctave;
+      document.getElementById('octave-range-label').textContent = `C${startOct} – B${startOct + octaves - 1}`;
+
+      const totalWhite = octaves * 7;
+      const whiteWidthPct = 100 / totalWhite;
+
+      let whiteIndex = 0;
+      for (let oct = startOct; oct < startOct + octaves; oct++) {
+        PIANO_WHITE_OFFSETS.forEach((semi, idx) => {
+          const midi = (oct + 1) * 12 + semi;
+          const letter = LETTERS[idx];
+          const isMiddleC = midi === 60;
+
+          // White Key
+          const wBtn = document.createElement('button');
+          wBtn.type = 'button';
+          wBtn.dataset.midi = midi;
+          wBtn.className = `white-key relative flex-1 h-full bg-white border-r border-slate-300 last:border-r-0 flex flex-col items-center justify-end pb-2.5 text-slate-500 focus:outline-none`;
+          if (state.showKeyLabels) {
+            wBtn.innerHTML = `
+              <span class="text-xs font-bold ${isMiddleC ? 'text-indigo-600' : 'text-slate-600'}">${letter}${isMiddleC ? '4' : ''}</span>
+              ${isMiddleC ? '<span class="w-1.5 h-1.5 rounded-full bg-indigo-500 mt-0.5"></span>' : ''}
+            `;
+          } else if (isMiddleC) {
+            wBtn.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-indigo-400"></span>`;
+          }
+          wBtn.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            handlePianoKeyPress(midi, wBtn);
+          });
+          container.appendChild(wBtn);
+
+          // Black Key (if exists after this white key)
+          if (PIANO_BLACK_AFTER[semi] !== undefined) {
+            const bMidi = (oct + 1) * 12 + PIANO_BLACK_AFTER[semi];
+            const bBtn = document.createElement('button');
+            bBtn.type = 'button';
+            bBtn.dataset.midi = bMidi;
+            const leftPct = (whiteIndex + 0.65) * whiteWidthPct;
+            const widthPct = whiteWidthPct * 0.68;
+            bBtn.style.left = `${leftPct}%`;
+            bBtn.style.width = `${widthPct}%`;
+            bBtn.className = `black-key absolute top-0 z-10 h-[62%] bg-slate-900 hover:bg-slate-800 rounded-b-lg shadow-md border-x border-b border-slate-950 flex items-end justify-center pb-2 text-[9px] text-slate-300 font-semibold focus:outline-none`;
+            if (state.showKeyLabels) {
+              bBtn.textContent = `${letter}♯`;
+            }
+            bBtn.addEventListener('pointerdown', (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              handlePianoKeyPress(bMidi, bBtn);
+            });
+            container.appendChild(bBtn);
+          }
+
+          whiteIndex++;
+        });
+      }
+    }
+
+    function flashPianoKey(midi, cssClass = 'key-playback', ms = 320) {
+      const el = document.querySelector(`#piano-keys [data-midi="${midi}"]`);
+      if (!el) return;
+      el.classList.add(cssClass);
+      setTimeout(() => el.classList.remove(cssClass), ms);
+    }
+
+    // ---------------------------------------------------------------------------
+    // 7. USER INTERACTION HANDLERS (NOTES, CHORDS, PHRASES, RHYTHMS)
+    // ---------------------------------------------------------------------------
+    function handlePianoKeyPress(midi, keyEl) {
+      AudioEngine.playNote(midi, '4n');
+      if (keyEl) {
+        keyEl.classList.add('key-active');
+        setTimeout(() => keyEl.classList.remove('key-active'), 160);
+      }
+
+      const ex = state.exercise;
+      if (!ex || state.isPlayingBack) return;
+
+      if (ex.type === 'notes') {
+        const target = ex.notes[0];
+        const match = state.strictOctave
+          ? midi === target.pitch.midi
+          : (midi % 12) === (target.pitch.midi % 12);
+        evaluateSingleNote(match, target.pitch, midi);
+      } else if (ex.type === 'phrases') {
+        evaluatePhraseNote(midi);
+      } else if (ex.type === 'chords') {
+        evaluateChordPianoKey(midi);
+      }
+    }
+
+    function evaluateSingleNote(isCorrect, targetPitch, playedMidi = null) {
+      if (state.timerExpired) return;
+      state.totalAttempts++;
+      const n = state.exercise.notes[0];
+      if (isCorrect) {
+        stopExerciseTimer();
+        state.totalCorrect++;
+        state.streak++;
+        n.status = 'correct';
+        if (playedMidi) flashPianoKey(playedMidi, 'key-correct', 450);
+        recordMastery();
+        setFeedback('success', `Correct! ${targetPitch.displayName}${targetPitch.octave}`, state.exercise.hint);
+        renderMusicStaff();
+        updateHeaderStats();
+        if (state.autoNext) {
+          setTimeout(() => loadNewExercise(), 900);
+        }
+      } else {
+        state.streak = 0;
+        n.status = 'wrong';
+        if (playedMidi) flashPianoKey(playedMidi, 'key-wrong', 350);
+        let tip = 'Try again! ';
+        if (playedMidi !== null && state.strictOctave) {
+          tip += playedMidi < targetPitch.midi ? 'Your note was too low — try moving higher.' : 'Your note was too high — try moving lower.';
+        } else {
+          tip += 'Look at the nearest landmark note or click "Hint" for guidance.';
+        }
+        setFeedback('error', 'Not quite — try again!', tip);
+        renderMusicStaff();
+        updateHeaderStats();
+      }
+    }
+
+    function evaluatePhraseNote(playedMidi) {
+      if (state.timerExpired) return;
+      const ex = state.exercise;
+      const idx = state.phraseIndex;
+      if (idx >= ex.notes.length) return;
+
+      const target = ex.notes[idx];
+      const match = state.strictOctave
+        ? playedMidi === target.pitch.midi
+        : (playedMidi % 12) === (target.pitch.midi % 12);
+
+      state.totalAttempts++;
+      if (match) {
+        state.totalCorrect++;
+        target.status = 'correct';
+        flashPianoKey(playedMidi, 'key-correct', 300);
+        state.phraseIndex++;
+
+        if (state.phraseIndex < ex.notes.length) {
+          ex.notes[state.phraseIndex].status = 'active';
+          setFeedback('info', `Good! (${state.phraseIndex} / ${ex.notes.length})`, `Keep your eyes moving ahead to the next note.`);
+        } else {
+          stopExerciseTimer();
+          state.streak++;
+          recordMastery();
+          setFeedback('success', 'Phrase Completed!', 'Wonderful sight-reading! Try "Play Answer" to hear it in tempo, or continue.');
+          if (state.autoNext) {
+            setTimeout(() => loadNewExercise(), 1200);
+          }
+        }
+      } else {
+        state.streak = 0;
+        target.status = 'wrong';
+        flashPianoKey(playedMidi, 'key-wrong', 300);
+        const dirHint = playedMidi < target.pitch.midi ? 'Try a higher pitch.' : 'Try a lower pitch.';
+        setFeedback('error', `Check note #${idx + 1}`, `${dirHint} Expected ${target.pitch.displayName} (or press Hint).`);
+      }
+      renderMusicStaff();
+      updateHeaderStats();
+    }
+
+    function evaluateChordPianoKey(playedMidi) {
+      if (state.timerExpired) return;
+      const ex = state.exercise;
+      const targetPCs = ex.chordNotes.map(cn => cn.pitch.midi % 12);
+      const pc = playedMidi % 12;
+
+      if (targetPCs.includes(pc)) {
+        state.chordSelectedMidis.add(pc);
+        ex.chordNotes.forEach(cn => {
+          if (cn.pitch.midi % 12 === pc) cn.status = 'correct';
+        });
+        flashPianoKey(playedMidi, 'key-correct', 500);
+
+        const remaining = targetPCs.filter(t => !state.chordSelectedMidis.has(t));
+        const progEl = document.getElementById('chord-progress-text');
+        progEl.classList.remove('hidden');
+        progEl.textContent = `${state.chordSelectedMidis.size} / ${new Set(targetPCs).size} chord tones found`;
+
+        if (remaining.length === 0) {
+          stopExerciseTimer();
+          state.totalAttempts++;
+          state.totalCorrect++;
+          state.streak++;
+          recordMastery();
+          AudioEngine.playChord(ex.chordNotes.map(c => c.pitch.midi), '2n', false);
+          setFeedback('success', `Chord Played: ${ex.answerLabel}!`, ex.hint);
+          if (state.autoNext) setTimeout(() => loadNewExercise(), 1300);
+        } else {
+          setFeedback('info', 'Nice chord tone!', `Find ${remaining.length} more note(s) to complete the harmony.`);
+        }
+      } else {
+        state.totalAttempts++;
+        state.streak = 0;
+        flashPianoKey(playedMidi, 'key-wrong', 350);
+        setFeedback('error', 'Outside the chord', 'That pitch is not in the written chord. Read from the bottom note upward.');
+      }
+      renderMusicStaff();
+      updateHeaderStats();
+    }
+
+    /**
+     * Quick-Choice Buttons (Note names for Single Notes, Harmony names for Chords)
+     */
+    function renderChoicePanel() {
+      const panel = document.getElementById('choice-panel');
+      const grid = document.getElementById('choice-buttons-grid');
+      const label = document.getElementById('choice-panel-label');
+      const progEl = document.getElementById('chord-progress-text');
+      progEl.classList.add('hidden');
+      grid.innerHTML = '';
+
+      const ex = state.exercise;
+      if (!ex || ex.type === 'phrases' || ex.type === 'rhythms') {
+        panel.classList.add('hidden');
+        return;
+      }
+
+      panel.classList.remove('hidden');
+
+      if (ex.type === 'notes') {
+        label.textContent = 'Quick Note Name Buttons (or play on piano below)';
+        grid.className = 'grid grid-cols-7 gap-1.5 sm:gap-2';
+        const keyObj = KEY_SIGNATURES[ex.keyId];
+
+        LETTERS.forEach(letter => {
+          const keyAcc = keyObj.accidentals[letter] || '';
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'py-2.5 sm:py-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 border border-slate-200 dark:border-slate-700 font-bold text-sm sm:text-base text-slate-800 dark:text-slate-100 transition active:scale-95';
+          btn.textContent = `${letter}${fmtAcc(keyAcc)}`;
+          btn.addEventListener('click', () => {
+            const target = ex.notes[0].pitch;
+            // Match letter & accidental (if chromatic accidental on Lv 4-5, letter match shows accidental reminder)
+            const expectedLabel = `${target.letter}${fmtAcc(target.accidental)}`;
+            const isCorrect = (btn.textContent === expectedLabel) || (state.level < 4 && letter === target.letter);
+            AudioEngine.playNote(target.midi, '4n');
+            evaluateSingleNote(isCorrect, target, null);
+          });
+          grid.appendChild(btn);
+        });
+      } else if (ex.type === 'chords') {
+        label.textContent = 'Identify Harmony (or play all chord tones on piano below)';
+        grid.className = 'grid grid-cols-2 sm:grid-cols-4 gap-2';
+
+        ex.options.forEach(opt => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 border border-slate-200 dark:border-slate-700 font-semibold text-xs sm:text-sm text-slate-800 dark:text-slate-100 transition active:scale-95';
+          btn.textContent = opt;
+          btn.addEventListener('click', () => {
+            if (state.timerExpired) return;
+            state.totalAttempts++;
+            if (opt === ex.answerLabel) {
+              stopExerciseTimer();
+              state.totalCorrect++;
+              state.streak++;
+              ex.chordNotes.forEach(c => c.status = 'correct');
+              recordMastery();
+              AudioEngine.playChord(ex.chordNotes.map(c => c.pitch.midi), '2n', true);
+              setFeedback('success', `Correct! ${ex.answerLabel}`, ex.hint);
+              if (state.autoNext) setTimeout(() => loadNewExercise(), 1450);
+            } else {
+              state.streak = 0;
+              ex.chordNotes.forEach(c => c.status = 'wrong');
+              AudioEngine.playFeedbackChime(false);
+              setFeedback('error', `Not ${opt}`, 'Look at the spacing between the notes or press "Play Answer" to hear the quality.');
+            }
+            renderMusicStaff();
+            updateHeaderStats();
+          });
+          grid.appendChild(btn);
+        });
+      }
+    }
+
+    // ---------------------------------------------------------------------------
+    // 8. ANSWER PLAYBACK ENGINE (WITH VISUAL SYNC & COUNT-IN)
+    // ---------------------------------------------------------------------------
+    async function playCurrentAnswer(speedMultiplier = 1) {
+      const ex = state.exercise;
+      if (!ex) return;
+
+      stopAllPlayback();
+      stopExerciseTimer();
+      await AudioEngine.init();
+      state.isPlayingBack = true;
+
+      const effectiveBpm = Math.round(state.bpm * speedMultiplier);
+      const beatMs = (60 / effectiveBpm) * 1000;
+
+      if (ex.type === 'notes') {
+        const n = ex.notes[0];
+        const prevStatus = n.status;
+        n.status = 'playback';
+        renderMusicStaff();
+        AudioEngine.playNote(n.pitch.midi, '2n');
+        flashPianoKey(n.pitch.midi, 'key-playback', 700);
+        const id = setTimeout(() => {
+          n.status = prevStatus;
+          state.isPlayingBack = false;
+          renderMusicStaff();
+        }, 750);
+        AudioEngine.scheduledIds.push(id);
+        return;
+      }
+
+      if (ex.type === 'chords') {
+        const midis = ex.chordNotes.map(c => c.pitch.midi);
+        ex.chordNotes.forEach(c => c.status = 'playback');
+        renderMusicStaff();
+        AudioEngine.playChord(midis, '2n', true);
+        midis.forEach((m, idx) => {
+          const id = setTimeout(() => flashPianoKey(m, 'key-playback', 600), idx * 140);
+          AudioEngine.scheduledIds.push(id);
+        });
+        const endId = setTimeout(() => {
+          ex.chordNotes.forEach(c => c.status = 'pending');
+          state.isPlayingBack = false;
+          renderMusicStaff();
+        }, midis.length * 140 + 950);
+        AudioEngine.scheduledIds.push(endId);
+        return;
+      }
+
+      if (ex.type === 'phrases') {
+        const startOffset = state.useCountIn ? 4 * beatMs : 0;
+        if (state.useCountIn) {
+          scheduleCountIn(beatMs);
+        }
+
+        let beatCursor = 0;
+        ex.notes.forEach((n, idx) => {
+          const triggerMs = startOffset + beatCursor * beatMs;
+          const durSec = Math.max(0.15, (n.duration * beatMs) / 1000 * 0.9);
+
+          const id = setTimeout(() => {
+            ex.notes.forEach((item, j) => {
+              if (j === idx) item.status = 'playback';
+              else if (item.status === 'playback') item.status = 'pending';
+            });
+            renderMusicStaff();
+            AudioEngine.playNote(n.pitch.midi, durSec);
+            flashPianoKey(n.pitch.midi, 'key-playback', Math.min(600, n.duration * beatMs * 0.85));
+            pulseBeatDot(Math.floor(beatCursor) % 4);
+          }, triggerMs);
+          AudioEngine.scheduledIds.push(id);
+
+          beatCursor += n.duration;
+        });
+
+        const endId = setTimeout(() => {
+          ex.notes.forEach((item, j) => {
+            item.status = j < state.phraseIndex ? 'correct' : (j === state.phraseIndex ? 'active' : 'pending');
+          });
+          state.isPlayingBack = false;
+          renderMusicStaff();
+        }, startOffset + beatCursor * beatMs + 300);
+        AudioEngine.scheduledIds.push(endId);
+        return;
+      }
+
+      if (ex.type === 'rhythms') {
+        const startOffset = state.useCountIn ? 4 * beatMs : 0;
+        if (state.useCountIn) scheduleCountIn(beatMs);
+
+        // Schedule steady metronome clicks during rhythm playback
+        for (let b = 0; b < ex.totalBeats; b++) {
+          const clickId = setTimeout(() => {
+            AudioEngine.playClick(b % 4 === 0);
+            pulseBeatDot(b % 4);
+          }, startOffset + b * beatMs);
+          AudioEngine.scheduledIds.push(clickId);
+        }
+
+        // Schedule rhythm woodblock hits
+        ex.items.forEach((item, idx) => {
+          const hitId = setTimeout(() => {
+            ex.items.forEach(it => { if (it.status === 'playback') it.status = 'pending'; });
+            item.status = 'playback';
+            renderMusicStaff();
+            if (!item.rest) {
+              AudioEngine.playWoodblock(item.startBeat % 4 === 0);
+            }
+          }, startOffset + item.startBeat * beatMs);
+          AudioEngine.scheduledIds.push(hitId);
+        });
+
+        const endId = setTimeout(() => {
+          ex.items.forEach(it => it.status = 'pending');
+          state.isPlayingBack = false;
+          renderMusicStaff();
+        }, startOffset + ex.totalBeats * beatMs + 250);
+        AudioEngine.scheduledIds.push(endId);
+      }
+    }
+
+    function scheduleCountIn(beatMs) {
+      const overlay = document.getElementById('countin-overlay');
+      const numEl = document.getElementById('countin-number');
+      overlay.classList.remove('hidden');
+
+      for (let i = 0; i < 4; i++) {
+        const id = setTimeout(() => {
+          numEl.textContent = i + 1;
+          AudioEngine.playClick(i === 0);
+          pulseBeatDot(i);
+        }, i * beatMs);
+        AudioEngine.scheduledIds.push(id);
+      }
+      const hideId = setTimeout(() => {
+        overlay.classList.add('hidden');
+      }, 4 * beatMs - 40);
+      AudioEngine.scheduledIds.push(hideId);
+    }
+
+    function stopAllPlayback() {
+      AudioEngine.stopAll();
+      state.isPlayingBack = false;
+      state.rhythmActive = false;
+      state.rhythmTimers.forEach(t => clearTimeout(t));
+      state.rhythmTimers = [];
+      document.getElementById('countin-overlay').classList.add('hidden');
+      document.getElementById('btn-start-rhythm-test').classList.remove('hidden');
+      document.getElementById('btn-stop-rhythm').classList.add('hidden');
+    }
+
+    function pulseBeatDot(beatIdx) {
+      const dots = document.querySelectorAll('.beat-dot');
+      dots.forEach((d, i) => {
+        if (i === beatIdx) {
+          d.classList.remove('bg-slate-300', 'dark:bg-slate-600');
+          d.classList.add(i === 0 ? 'bg-amber-500' : 'bg-indigo-500', 'scale-125');
+          setTimeout(() => {
+            d.classList.remove('bg-amber-500', 'bg-indigo-500', 'scale-125');
+            d.classList.add('bg-slate-300', 'dark:bg-slate-600');
+          }, 180);
+        }
+      });
+    }
+
+    // ---------------------------------------------------------------------------
+    // 9. INTERACTIVE RHYTHM TAP-ALONG ENGINE
+    // ---------------------------------------------------------------------------
+    async function startRhythmTapPractice() {
+      const ex = state.exercise;
+      if (!ex || ex.type !== 'rhythms') return;
+
+      stopAllPlayback();
+      stopExerciseTimer();
+      await AudioEngine.init();
+
+      document.getElementById('btn-start-rhythm-test').classList.add('hidden');
+      document.getElementById('btn-stop-rhythm').classList.remove('hidden');
+      document.getElementById('rhythm-score-box').classList.add('hidden');
+      document.getElementById('rhythm-live-status').textContent = 'Count-in starting... get ready to tap!';
+
+      ex.items.forEach(it => it.status = 'pending');
+      renderMusicStaff();
+
+      const beatMs = (60 / state.bpm) * 1000;
+      const countInMs = 4 * beatMs;
+      scheduleCountIn(beatMs);
+
+      state.rhythmTaps = [];
+
+      // Activate listening right as beat 1 begins (slightly early tolerance)
+      const startListenId = setTimeout(() => {
+        state.rhythmActive = true;
+        state.rhythmStartTime = performance.now() + 120; // aligns to exact beat 0
+        document.getElementById('rhythm-live-status').textContent = 'TAP NOW along with the metronome!';
+      }, countInMs - 120);
+      state.rhythmTimers.push(startListenId);
+
+      // Schedule metronome clicks throughout the exercise
+      for (let b = 0; b < ex.totalBeats; b++) {
+        const cid = setTimeout(() => {
+          AudioEngine.playClick(b % 4 === 0);
+          pulseBeatDot(b % 4);
+        }, countInMs + b * beatMs);
+        state.rhythmTimers.push(cid);
+      }
+
+      // Highlight each expected beat softly as a playhead
+      ex.items.forEach(item => {
+        const pid = setTimeout(() => {
+          if (item.status === 'pending') {
+            item.status = 'playback';
+            renderMusicStaff();
+          }
+        }, countInMs + item.startBeat * beatMs);
+        state.rhythmTimers.push(pid);
+      });
+
+      // Grade performance after final beat
+      const endId = setTimeout(() => {
+        gradeRhythmPerformance(beatMs);
+      }, countInMs + ex.totalBeats * beatMs + 280);
+      state.rhythmTimers.push(endId);
+    }
+
+    function registerRhythmTap() {
+      const pad = document.getElementById('rhythm-tap-pad');
+      pad.classList.remove('tap-pulse');
+      void pad.offsetWidth;
+      pad.classList.add('tap-pulse');
+
+      AudioEngine.playWoodblock(false);
+
+      if (!state.rhythmActive) return;
+      const elapsedMs = performance.now() - state.rhythmStartTime;
+      state.rhythmTaps.push(elapsedMs);
+    }
+
+    function gradeRhythmPerformance(beatMs) {
+      const ex = state.exercise;
+      state.rhythmActive = false;
+      document.getElementById('btn-start-rhythm-test').classList.remove('hidden');
+      document.getElementById('btn-stop-rhythm').classList.add('hidden');
+
+      const expectedItems = ex.items.filter(it => !it.rest);
+      const toleranceMs = Math.max(115, beatMs * 0.24); // fair pedagogical timing window
+
+      let hits = 0;
+      let totalErrorMs = 0;
+      const usedTapIndices = new Set();
+
+      expectedItems.forEach(item => {
+        const expectedMs = item.startBeat * beatMs;
+        let bestIdx = -1;
+        let bestDiff = Infinity;
+
+        state.rhythmTaps.forEach((tapMs, idx) => {
+          if (usedTapIndices.has(idx)) return;
+          const diff = Math.abs(tapMs - expectedMs);
+          if (diff < bestDiff) {
+            bestDiff = diff;
+            bestIdx = idx;
+          }
+        });
+
+        if (bestIdx !== -1 && bestDiff <= toleranceMs) {
+          usedTapIndices.add(bestIdx);
+          hits++;
+          totalErrorMs += bestDiff;
+          item.status = 'correct';
+        } else {
+          item.status = 'wrong';
+        }
+      });
+
+      // Penalize extra taps during rests
+      const extraTaps = Math.max(0, state.rhythmTaps.length - hits);
+      const rawScore = expectedItems.length > 0
+        ? Math.max(0, Math.round(((hits - extraTaps * 0.5) / expectedItems.length) * 100))
+        : 100;
+
+      renderMusicStaff();
+
+      const scoreBox = document.getElementById('rhythm-score-box');
+      const scoreVal = document.getElementById('rhythm-score-value');
+      const scoreDet = document.getElementById('rhythm-score-detail');
+      scoreBox.classList.remove('hidden');
+      scoreVal.textContent = `${rawScore}%`;
+
+      state.totalAttempts++;
+      if (rawScore >= 75) {
+        state.totalCorrect++;
+        state.streak++;
+        recordMastery();
+        scoreVal.className = 'text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-0.5';
+        scoreDet.textContent = `Matched ${hits}/${expectedItems.length} notes (${extraTaps} extra taps). Solid internal pulse!`;
+        setFeedback('success', `Great Rhythm! (${rawScore}%)`, 'Your steady counting paid off. Try a faster tempo or move to the next exercise!');
+      } else {
+        state.streak = 0;
+        scoreVal.className = 'text-2xl font-bold text-amber-600 dark:text-amber-400 mt-0.5';
+        scoreDet.textContent = `Matched ${hits}/${expectedItems.length} notes. Press "Play Answer" to internalize the beat, then try again!`;
+        setFeedback('error', `Keep Practicing (${rawScore}%)`, 'Try slowing down the tempo slider or tapping at 70% speed first.');
+      }
+
+      document.getElementById('rhythm-live-status').textContent = 'Press "Start Tap Practice" to try again or load Next Exercise.';
+      updateHeaderStats();
+    }
+
+    // ---------------------------------------------------------------------------
+    // 9B. EXERCISE COUNTDOWN TIMER ENGINE
+    // ---------------------------------------------------------------------------
+    function stopExerciseTimer() {
+      if (state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+    }
+
+    function startExerciseTimer() {
+      stopExerciseTimer();
+      state.timerExpired = false;
+
+      const badge = document.getElementById('exercise-timer-badge');
+      const track = document.getElementById('timer-bar-track');
+      if (!state.timerEnabled) {
+        badge.classList.add('hidden');
+        track.classList.add('hidden');
+        return;
+      }
+
+      badge.classList.remove('hidden');
+      track.classList.remove('hidden');
+
+      const totalMs = state.timerSeconds * 1000;
+      state.timerEndTime = performance.now() + totalMs;
+      updateTimerVisuals(totalMs, totalMs);
+
+      state.timerInterval = setInterval(() => {
+        const remainingMs = Math.max(0, state.timerEndTime - performance.now());
+        updateTimerVisuals(remainingMs, totalMs);
+        if (remainingMs <= 0) {
+          stopExerciseTimer();
+          handleTimerExpired();
+        }
+      }, 60);
+    }
+
+    function updateTimerVisuals(remainingMs, totalMs) {
+      const textEl = document.getElementById('exercise-timer-text');
+      const badge = document.getElementById('exercise-timer-badge');
+      const fill = document.getElementById('timer-bar-fill');
+
+      const secs = (remainingMs / 1000).toFixed(1);
+      const pct = totalMs > 0 ? (remainingMs / totalMs) * 100 : 0;
+
+      textEl.textContent = `${secs}s`;
+      fill.style.width = `${pct}%`;
+
+      if (pct <= 22) {
+        fill.className = 'h-full bg-rose-500 transition-all duration-100 ease-linear';
+        badge.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/70 border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-mono font-bold transition-colors';
+      } else if (pct <= 45) {
+        fill.className = 'h-full bg-amber-500 transition-all duration-100 ease-linear';
+        badge.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/70 border border-amber-300 dark:border-amber-800 text-amber-700 dark:text-amber-300 text-xs font-mono font-bold transition-colors';
+      } else {
+        fill.className = 'h-full bg-indigo-500 transition-all duration-100 ease-linear';
+        badge.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 text-xs font-mono font-bold transition-colors';
+      }
+    }
+
+    function handleTimerExpired() {
+      const ex = state.exercise;
+      if (!ex) return;
+      state.timerExpired = true;
+      state.totalAttempts++;
+      state.streak = 0;
+
+      AudioEngine.playFeedbackChime(false);
+
+      let answerSummary = ex.hint;
+      if (ex.type === 'notes') {
+        ex.notes[0].status = 'wrong';
+        answerSummary = `Answer: ${ex.notes[0].pitch.displayName}${ex.notes[0].pitch.octave}. ${ex.hint}`;
+        flashPianoKey(ex.notes[0].pitch.midi, 'key-playback', 1200);
+      } else if (ex.type === 'chords') {
+        ex.chordNotes.forEach(c => c.status = 'wrong');
+        answerSummary = `Answer: ${ex.answerLabel}. ${ex.hint}`;
+      } else if (ex.type === 'phrases') {
+        if (ex.notes[state.phraseIndex]) ex.notes[state.phraseIndex].status = 'wrong';
+        answerSummary = `Reached note ${state.phraseIndex} of ${ex.notes.length}. Press "Play Answer" to hear it!`;
+      }
+
+      setFeedback('error', "⏱️ Time's Up!", answerSummary);
+      renderMusicStaff();
+      updateHeaderStats();
+
+      if (state.autoNext) {
+        const autoId = setTimeout(() => {
+          if (state.timerExpired) loadNewExercise();
+        }, 1900);
+        AudioEngine.scheduledIds.push(autoId);
+      }
+    }
+
+    // ---------------------------------------------------------------------------
+    // 10. UI SYNCHRONIZATION, FEEDBACK & TOASTS
+    // ---------------------------------------------------------------------------
+    function loadNewExercise() {
+      stopAllPlayback();
+      stopExerciseTimer();
+      state.phraseIndex = 0;
+      state.chordSelectedMidis.clear();
+
+      if (state.category === 'notes') state.exercise = generateSingleNoteExercise();
+      else if (state.category === 'chords') state.exercise = generateChordExercise();
+      else if (state.category === 'phrases') state.exercise = generatePhraseExercise();
+      else state.exercise = generateRhythmExercise();
+
+      // Auto-center piano octave to fit active clef & range focus comfortably
+      const isAboveTreble = state.rangeFocus === 'above-treble' || (state.rangeFocus === 'both-extremes' && state.exercise.activeClef === 'treble');
+      const isBelowBass = state.rangeFocus === 'below-bass' || (state.rangeFocus === 'both-extremes' && state.exercise.activeClef === 'bass');
+
+      if (isAboveTreble) {
+        state.pianoStartOctave = 5; // C5 – B6
+      } else if (isBelowBass) {
+        state.pianoStartOctave = 1; // C1 – B2
+      } else if (state.exercise.activeClef === 'bass') {
+        state.pianoStartOctave = 2;
+      } else if (state.exercise.activeClef === 'treble') {
+        state.pianoStartOctave = 4;
+      }
+
+      // Toggle Piano vs Rhythm panel
+      const isRhythm = state.category === 'rhythms';
+      document.getElementById('piano-panel').classList.toggle('hidden', isRhythm);
+      document.getElementById('rhythm-panel').classList.toggle('hidden', !isRhythm);
+      document.getElementById('rhythm-panel').classList.toggle('flex', isRhythm);
+      document.getElementById('rhythm-score-box').classList.add('hidden');
+
+      // Update badges & subtitle
+      const keyName = KEY_SIGNATURES[state.exercise.keyId]?.name || 'C Major';
+      document.getElementById('exercise-badge').textContent = isRhythm ? '4/4 Meter' : keyName;
+      document.getElementById('exercise-subtitle').textContent = state.exercise.subtitle;
+
+      // Range Focus Badge
+      const rangeBadge = document.getElementById('range-badge');
+      if (!isRhythm && state.rangeFocus !== 'standard') {
+        rangeBadge.classList.remove('hidden');
+        if (state.rangeFocus === 'above-treble') rangeBadge.textContent = 'Above Treble (G5–E6)';
+        else if (state.rangeFocus === 'below-bass') rangeBadge.textContent = 'Below Bass (A1–F2)';
+        else rangeBadge.textContent = state.exercise.activeClef === 'treble' ? 'Extreme: Above Treble' : 'Extreme: Below Bass';
+      } else {
+        rangeBadge.classList.add('hidden');
+      }
+
+      renderMusicStaff();
+      renderChoicePanel();
+      renderPiano();
+      setFeedback('info', "Teacher's Tip", LEVEL_INFO[state.level].guide[state.category].replace(/<[^>]*>/g, ''));
+      updateCurriculumUI();
+      startExerciseTimer();
+    }
+
+    function setFeedback(type, primary, secondary) {
+      const icon = document.getElementById('feedback-icon');
+      const p = document.getElementById('feedback-primary');
+      const s = document.getElementById('feedback-secondary');
+
+      p.textContent = primary;
+      s.textContent = secondary;
+
+      if (type === 'success') {
+        icon.className = 'w-7 h-7 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5 text-sm font-bold';
+        icon.textContent = '✓';
+      } else if (type === 'error') {
+        icon.className = 'w-7 h-7 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 mt-0.5 text-sm font-bold';
+        icon.textContent = '!';
+      } else {
+        icon.className = 'w-7 h-7 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 mt-0.5 text-sm font-bold';
+        icon.textContent = '🎓';
+      }
+    }
+
+    function recordMastery() {
+      state.totalCompleted++;
+      const idx = state.level - 1;
+      const current = state.mastery[state.category][idx];
+      if (current < 10) {
+        state.mastery[state.category][idx] = current + 1;
+        if (current + 1 === 10 && state.level < 5) {
+          showToast(`🎉 Level ${state.level} Mastered! Ready for Level ${state.level + 1}!`);
+        }
+      }
+      saveProgress();
+      updateCurriculumUI();
+    }
+
+    function updateHeaderStats() {
+      document.getElementById('streak-count').textContent = state.streak;
+      const acc = state.totalAttempts > 0 ? Math.round((state.totalCorrect / state.totalAttempts) * 100) : 100;
+      document.getElementById('accuracy-display').textContent = `${acc}%`;
+      document.getElementById('total-completed').textContent = state.totalCompleted;
+    }
+
+    function updateCurriculumUI() {
+      // Category Buttons
+      document.querySelectorAll('.cat-btn').forEach(btn => {
+        const active = btn.dataset.category === state.category;
+        btn.className = active
+          ? 'cat-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-semibold transition bg-indigo-600 text-white shadow-sm'
+          : 'cat-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-semibold transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800';
+      });
+
+      // Level Buttons
+      document.querySelectorAll('.lvl-btn').forEach(btn => {
+        const lvl = Number(btn.dataset.level);
+        const active = lvl === state.level;
+        const mastered = state.mastery[state.category][lvl - 1] >= 10;
+        btn.className = active
+          ? 'lvl-btn py-2 px-1 rounded-xl text-xs font-semibold border transition text-center bg-indigo-50 dark:bg-indigo-950/70 border-indigo-500 text-indigo-700 dark:text-indigo-300 shadow-sm'
+          : (mastered
+            ? 'lvl-btn py-2 px-1 rounded-xl text-xs font-semibold border transition text-center bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 hover:border-emerald-400'
+            : 'lvl-btn py-2 px-1 rounded-xl text-xs font-semibold border transition text-center bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-slate-300');
+      });
+
+      // Clef Buttons
+      document.querySelectorAll('.clef-btn').forEach(btn => {
+        const active = btn.dataset.clef === state.clef;
+        btn.className = active
+          ? 'clef-btn py-2 rounded-lg text-xs font-semibold transition bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm'
+          : 'clef-btn py-2 rounded-lg text-xs font-semibold transition text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+      });
+
+      // Level title & mastery bar
+      const info = LEVEL_INFO[state.level];
+      const count = state.mastery[state.category][state.level - 1];
+      document.getElementById('level-title').textContent = info.title;
+      document.getElementById('level-mastery-text').textContent = `${count} / 10`;
+      document.getElementById('level-mastery-bar').style.width = `${(count / 10) * 100}%`;
+
+      // Teacher's Method Sidebar
+      document.getElementById('teacher-curriculum-guide').innerHTML = `
+        <p>${info.guide[state.category]}</p>
+        <p class="text-xs text-slate-500 dark:text-slate-400 pt-1">
+          <strong>Pro Tip:</strong> Practice 10 minutes daily at a slow tempo where you rarely miss. Accuracy builds fluency much faster than rushing!
+        </p>
+      `;
+
+      // Tempo display
+      document.getElementById('tempo-display').textContent = `${state.bpm} BPM • ${getTempoMarking(state.bpm)}`;
+      document.getElementById('tempo-slider').value = state.bpm;
+      document.getElementById('range-focus-select').value = state.rangeFocus;
+      document.getElementById('toggle-timer-enabled').checked = state.timerEnabled;
+      document.getElementById('timer-seconds-slider').value = state.timerSeconds;
+      document.getElementById('timer-seconds-display').textContent = `${state.timerSeconds} sec`;
+      document.getElementById('timer-config-row').classList.toggle('opacity-40', !state.timerEnabled);
+      document.getElementById('timer-config-row').classList.toggle('pointer-events-none', !state.timerEnabled);
+      document.getElementById('toggle-key-labels').checked = state.showKeyLabels;
+      document.getElementById('toggle-strict-octave').checked = state.strictOctave;
+      document.getElementById('toggle-auto-next').checked = state.autoNext;
+      document.getElementById('toggle-countin').checked = state.useCountIn;
+    }
+
+    function showToast(message) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = 'px-4 py-3 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-sm font-semibold shadow-lg pointer-events-auto transition-opacity duration-300';
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.classList.add('opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    // ---------------------------------------------------------------------------
+    // 11. EVENT LISTENERS & KEYBOARD SHORTCUTS
+    // ---------------------------------------------------------------------------
+    function bindEvents() {
+      // Category Tabs
+      document.querySelectorAll('.cat-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.category = btn.dataset.category;
+          loadNewExercise();
+        });
+      });
+
+      // Level Selector
+      document.querySelectorAll('.lvl-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.level = Number(btn.dataset.level);
+          saveProgress();
+          loadNewExercise();
+        });
+      });
+
+      // Clef Selector
+      document.querySelectorAll('.clef-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.clef = btn.dataset.clef;
+          saveProgress();
+          loadNewExercise();
+        });
+      });
+
+      // Note Range Focus Selector
+      document.getElementById('range-focus-select').addEventListener('change', (e) => {
+        state.rangeFocus = e.target.value;
+        saveProgress();
+        loadNewExercise();
+      });
+
+      // Challenge Timer Toggle & Duration Slider
+      document.getElementById('toggle-timer-enabled').addEventListener('change', (e) => {
+        state.timerEnabled = e.target.checked;
+        saveProgress();
+        updateCurriculumUI();
+        if (state.timerEnabled) {
+          startExerciseTimer();
+        } else {
+          stopExerciseTimer();
+          document.getElementById('exercise-timer-badge').classList.add('hidden');
+          document.getElementById('timer-bar-track').classList.add('hidden');
+        }
+      });
+
+      document.getElementById('timer-seconds-slider').addEventListener('input', (e) => {
+        state.timerSeconds = Number(e.target.value);
+        document.getElementById('timer-seconds-display').textContent = `${state.timerSeconds} sec`;
+        saveProgress();
+        if (state.timerEnabled) {
+          startExerciseTimer();
+        }
+      });
+
+      // Tempo Slider
+      document.getElementById('tempo-slider').addEventListener('input', (e) => {
+        state.bpm = Number(e.target.value);
+        document.getElementById('tempo-display').textContent = `${state.bpm} BPM • ${getTempoMarking(state.bpm)}`;
+        if (state.category === 'rhythms' && state.exercise) {
+          document.getElementById('exercise-subtitle').textContent =
+            `Tap the rhythm (${state.exercise.totalBeats / 4} ${state.exercise.totalBeats === 4 ? 'measure' : 'measures'} in 4/4) at ${state.bpm} BPM`;
+        }
+        saveProgress();
+      });
+
+      // Key Signature Select
+      document.getElementById('key-select').addEventListener('change', (e) => {
+        state.keySetting = e.target.value;
+        loadNewExercise();
+      });
+
+      // Toggles
+      document.getElementById('toggle-key-labels').addEventListener('change', (e) => {
+        state.showKeyLabels = e.target.checked;
+        saveProgress();
+        renderPiano();
+      });
+      document.getElementById('toggle-strict-octave').addEventListener('change', (e) => {
+        state.strictOctave = e.target.checked;
+        saveProgress();
+      });
+      document.getElementById('toggle-auto-next').addEventListener('change', (e) => {
+        state.autoNext = e.target.checked;
+        saveProgress();
+      });
+      document.getElementById('toggle-countin').addEventListener('change', (e) => {
+        state.useCountIn = e.target.checked;
+        saveProgress();
+      });
+
+      // Playback & Exercise Action Buttons
+      document.getElementById('btn-play-answer').addEventListener('click', () => playCurrentAnswer(1));
+      document.getElementById('btn-play-slow').addEventListener('click', () => playCurrentAnswer(0.7));
+      document.getElementById('btn-next').addEventListener('click', () => loadNewExercise());
+      document.getElementById('btn-hint').addEventListener('click', () => {
+        if (!state.exercise) return;
+        setFeedback('info', 'Teacher Hint', state.exercise.hint);
+        if (state.exercise.type === 'notes') {
+          flashPianoKey(state.exercise.notes[0].pitch.midi, 'key-playback', 900);
+        } else if (state.exercise.type === 'phrases') {
+          const curr = state.exercise.notes[state.phraseIndex];
+          if (curr) flashPianoKey(curr.pitch.midi, 'key-playback', 900);
+        }
+      });
+
+      // Piano Octave Shift
+      document.getElementById('octave-down-btn').addEventListener('click', () => {
+        if (state.pianoStartOctave > 1) {
+          state.pianoStartOctave--;
+          renderPiano();
+        }
+      });
+      document.getElementById('octave-up-btn').addEventListener('click', () => {
+        if (state.pianoStartOctave < 5) {
+          state.pianoStartOctave++;
+          renderPiano();
+        }
+      });
+
+      // Rhythm Buttons
+      document.getElementById('btn-start-rhythm-test').addEventListener('click', startRhythmTapPractice);
+      document.getElementById('btn-stop-rhythm').addEventListener('click', stopAllPlayback);
+      document.getElementById('rhythm-tap-pad').addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        registerRhythmTap();
+      });
+
+      // Mobile Settings Drawer Toggle
+      const sidebar = document.getElementById('settings-sidebar');
+      document.getElementById('toggle-settings-btn').addEventListener('click', () => {
+        sidebar.classList.toggle('hidden');
+        sidebar.classList.toggle('flex');
+      });
+      document.getElementById('close-settings-btn').addEventListener('click', () => {
+        sidebar.classList.add('hidden');
+        sidebar.classList.remove('flex');
+      });
+
+      // Dark Mode Toggle
+      document.getElementById('theme-toggle-btn').addEventListener('click', () => {
+        document.documentElement.classList.toggle('dark');
+        renderMusicStaff();
+      });
+
+      // QWERTY Keyboard Piano & Spacebar Rhythm Tap
+      const keyMap = {
+        a: 0, w: 1, s: 2, e: 3, d: 4, f: 5, t: 6, g: 7, y: 8, h: 9, u: 10, j: 11, k: 12
+      };
+      window.addEventListener('keydown', (e) => {
+        if (e.repeat || e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+
+        if (e.code === 'Space' && state.category === 'rhythms') {
+          e.preventDefault();
+          registerRhythmTap();
+          return;
+        }
+        const k = e.key.toLowerCase();
+        if (keyMap[k] !== undefined && state.category !== 'rhythms') {
+          const midi = (state.pianoStartOctave + 1) * 12 + keyMap[k];
+          const el = document.querySelector(`#piano-keys [data-midi="${midi}"]`);
+          handlePianoKeyPress(midi, el);
+        }
+      });
+    }
+
+    // ---------------------------------------------------------------------------
+    // 12. INITIALIZE STUDIO
+    // ---------------------------------------------------------------------------
+    window.addEventListener('DOMContentLoaded', () => {
+      loadSavedProgress();
+      bindEvents();
+      updateHeaderStats();
+      loadNewExercise();
+    });
+  </script>
+</body>
+</html>
