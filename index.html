@@ -32,7 +32,7 @@
   </script>
 
   <style>
-    /* Custom piano key styling & subtle animations */
+    /* Tactile piano key styling & subtle animations */
     .piano-scroll::-webkit-scrollbar {
       height: 6px;
     }
@@ -44,40 +44,51 @@
       border-radius: 9999px;
     }
     .white-key {
-      transition: background-color 0.08s ease, transform 0.06s ease;
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 84%, #e2e8f0 100%);
+      box-shadow: inset 0 -3px 0 rgba(148, 163, 184, 0.35), 0 1px 2px rgba(15, 23, 42, 0.08);
+      transition: background 0.08s ease, transform 0.06s ease, box-shadow 0.08s ease;
       user-select: none;
       -webkit-tap-highlight-color: transparent;
     }
+    .white-key:hover {
+      background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+    }
     .white-key:active, .white-key.key-active {
-      background-color: #E0E7FF !important;
+      background: linear-gradient(180deg, #e0e7ff 0%, #c7d2fe 100%) !important;
+      box-shadow: inset 0 2px 4px rgba(79, 70, 229, 0.25) !important;
       transform: translateY(2px);
     }
     .white-key.key-correct {
-      background-color: #A7F3D0 !important;
+      background: linear-gradient(180deg, #d1fae5 0%, #6ee7b7 100%) !important;
     }
     .white-key.key-wrong {
-      background-color: #FECDD3 !important;
+      background: linear-gradient(180deg, #ffe4e6 0%, #fda4af 100%) !important;
     }
     .white-key.key-playback {
-      background-color: #FDE68A !important;
+      background: linear-gradient(180deg, #fef3c7 0%, #fcd34d 100%) !important;
     }
     .black-key {
-      transition: background-color 0.08s ease, transform 0.06s ease;
+      background: linear-gradient(180deg, #334155 0%, #0f172a 22%, #020617 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 4px 8px rgba(2, 6, 23, 0.45);
+      transition: background 0.08s ease, transform 0.06s ease, box-shadow 0.08s ease;
       user-select: none;
       -webkit-tap-highlight-color: transparent;
     }
+    .black-key:hover {
+      background: linear-gradient(180deg, #475569 0%, #1e293b 22%, #0f172a 100%);
+    }
     .black-key:active, .black-key.key-active {
-      background-color: #4F46E5 !important;
+      background: linear-gradient(180deg, #6366f1 0%, #4338ca 100%) !important;
       transform: translateY(2px);
     }
     .black-key.key-correct {
-      background-color: #059669 !important;
+      background: linear-gradient(180deg, #10b981 0%, #047857 100%) !important;
     }
     .black-key.key-wrong {
-      background-color: #E11D48 !important;
+      background: linear-gradient(180deg, #f43f5e 0%, #be123c 100%) !important;
     }
     .black-key.key-playback {
-      background-color: #D97706 !important;
+      background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%) !important;
     }
     @keyframes pulseRing {
       0% { transform: scale(0.95); opacity: 0.7; }
@@ -91,415 +102,395 @@
 </head>
 <body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans antialiased min-h-screen flex flex-col transition-colors duration-200">
 
-  <!-- ==================== HEADER ==================== -->
-  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+  <!-- ==================== SLIM TOP HEADER ==================== -->
+  <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80">
+    <div class="max-w-5xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-3">
       <!-- Brand -->
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shadow-indigo-500/30 shrink-0">
-          <!-- Treble-inspired SVG emblem -->
-          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shadow-sm shadow-indigo-500/30 shrink-0">
+          <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
             <path d="M9 18V5l12-2v13"></path>
             <circle cx="6" cy="18" r="3"></circle>
             <circle cx="18" cy="16" r="3"></circle>
           </svg>
         </div>
-        <div>
-          <h1 class="font-serif text-lg sm:text-xl font-semibold tracking-tight leading-tight text-slate-900 dark:text-white">
-            SightRead <span class="text-indigo-600 dark:text-indigo-400">Pro</span>
-          </h1>
-          <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">Progressive Conservatory Sight-Reading Studio</p>
-        </div>
+        <h1 class="font-serif text-lg font-semibold tracking-tight leading-none text-slate-900 dark:text-white">
+          SightRead <span class="text-indigo-600 dark:text-indigo-400">Pro</span>
+        </h1>
       </div>
 
-      <!-- Stats & Controls -->
-      <div class="flex items-center gap-2 sm:gap-3">
-        <!-- Streak Pill -->
-        <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800/60 text-amber-700 dark:text-amber-300 text-xs sm:text-sm font-semibold" title="Current Correct Streak">
-          <svg class="w-4 h-4 text-amber-500" viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 0.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67z"/></svg>
+      <!-- Desktop Category Segmented Control -->
+      <div class="hidden lg:flex items-center gap-1 bg-slate-100 dark:bg-slate-800/90 p-1 rounded-xl border border-slate-200/60 dark:border-slate-700/60">
+        <button data-category="notes" class="cat-btn flex items-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-semibold transition">
+          <span>♩</span> Notes
+        </button>
+        <button data-category="chords" class="cat-btn flex items-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-semibold transition">
+          <span>♫</span> Chords
+        </button>
+        <button data-category="phrases" class="cat-btn flex items-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-semibold transition">
+          <span>🎼</span> Phrases
+        </button>
+        <button data-category="rhythms" class="cat-btn flex items-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-semibold transition">
+          <span>🥁</span> Rhythms
+        </button>
+      </div>
+
+      <!-- Compact Stats & Utility Buttons -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <div class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800/60 text-amber-700 dark:text-amber-300 text-xs font-semibold" title="Current Correct Streak">
+          <svg class="w-3.5 h-3.5 text-amber-500" viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 0.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67z"/></svg>
           <span id="streak-count">0</span>
         </div>
 
-        <!-- Accuracy Pill -->
-        <div class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/80 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-300 text-xs sm:text-sm font-semibold" title="Session Accuracy">
+        <div class="hidden sm:flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/80 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-300 text-xs font-semibold" title="Session Accuracy">
           <span id="accuracy-display">100%</span>
-          <span class="text-[11px] font-normal opacity-80">acc</span>
+          <span class="text-[10px] font-normal opacity-80">acc</span>
         </div>
 
-        <!-- Settings Toggle (Mobile) -->
-        <button id="toggle-settings-btn" class="lg:hidden p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition" aria-label="Toggle Settings">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <!-- Settings Drawer Trigger (all viewports) -->
+        <button id="toggle-settings-btn" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition" aria-label="Studio Settings" title="Studio Settings &amp; Guide">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"></circle>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
           </svg>
+          <span class="hidden sm:inline">Settings</span>
         </button>
 
         <!-- Dark Mode Toggle -->
-        <button id="theme-toggle-btn" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition" aria-label="Toggle Dark Mode">
-          <svg id="icon-sun" class="w-5 h-5 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-          <svg id="icon-moon" class="w-5 h-5 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <button id="theme-toggle-btn" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition" aria-label="Toggle Dark Mode" title="Toggle Light / Dark Theme">
+          <svg id="icon-sun" class="w-4 h-4 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          <svg id="icon-moon" class="w-4 h-4 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
         </button>
       </div>
     </div>
   </header>
 
-  <!-- ==================== MAIN WORKSPACE ==================== -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-6">
+  <!-- ==================== MAIN CENTERED STUDIO ==================== -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex flex-col gap-2.5">
 
-    <!-- LEFT / CENTER TRAINING STAGE (8 cols on lg) -->
-    <div class="lg:col-span-8 flex flex-col gap-5">
+    <!-- Mobile / Tablet Category Selector -->
+    <div class="grid grid-cols-4 gap-1 lg:hidden bg-white dark:bg-slate-900 p-1 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+      <button data-category="notes" class="cat-btn flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-xs font-semibold transition">
+        <span>♩</span> Notes
+      </button>
+      <button data-category="chords" class="cat-btn flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-xs font-semibold transition">
+        <span>♫</span> Chords
+      </button>
+      <button data-category="phrases" class="cat-btn flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-xs font-semibold transition">
+        <span>🎼</span> Phrases
+      </button>
+      <button data-category="rhythms" class="cat-btn flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-xs font-semibold transition">
+        <span>🥁</span> Rhythms
+      </button>
+    </div>
 
-      <!-- Category Selector Tabs -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-white dark:bg-slate-900 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-        <button data-category="notes" class="cat-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-semibold transition">
-          <span class="text-base">♩</span> Single Notes
-        </button>
-        <button data-category="chords" class="cat-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-semibold transition">
-          <span class="text-base">♫</span> Chords &amp; Int.
-        </button>
-        <button data-category="phrases" class="cat-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-semibold transition">
-          <span class="text-base">🎼</span> Phrases
-        </button>
-        <button data-category="rhythms" class="cat-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-semibold transition">
-          <span class="text-base">🥁</span> Rhythms
-        </button>
+    <!-- Compact 1-Row Level & Clef Studio Strip -->
+    <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+      <!-- Levels + Mastery -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="flex items-center gap-1" id="level-buttons">
+          <button data-level="1" class="lvl-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition">Lv 1</button>
+          <button data-level="2" class="lvl-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition">Lv 2</button>
+          <button data-level="3" class="lvl-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition">Lv 3</button>
+          <button data-level="4" class="lvl-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition">Lv 4</button>
+          <button data-level="5" class="lvl-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition">Lv 5</button>
+        </div>
+        <div class="flex items-center gap-2 pl-1" title="Current Level Mastery">
+          <div class="w-16 sm:w-20 h-1.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+            <div id="level-mastery-bar" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+          <span id="level-mastery-text" class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums">0/10</span>
+        </div>
+        <span id="level-title" class="hidden xl:inline text-xs text-slate-500 dark:text-slate-400 truncate max-w-[230px]">Level 1: Landmark Notes &amp; Foundations</span>
       </div>
 
-      <!-- Progressive Curriculum Level Bar -->
-      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <div>
-            <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Progressive Curriculum</span>
-            <h2 id="level-title" class="text-base font-bold text-slate-900 dark:text-white">Level 1: Landmark Notes &amp; Foundations</h2>
-          </div>
-          <div class="text-xs font-medium text-slate-500 dark:text-slate-400">
-            Mastery: <span id="level-mastery-text" class="font-bold text-slate-800 dark:text-slate-200">0 / 10</span>
-          </div>
-        </div>
-        <!-- 5 Level Selector Pills -->
-        <div class="grid grid-cols-5 gap-1.5 sm:gap-2 mb-3" id="level-buttons">
-          <button data-level="1" class="lvl-btn py-2 px-1 rounded-xl text-xs font-semibold border transition text-center">
-            <div class="font-bold">Lv 1</div>
-            <div class="text-[10px] opacity-80 hidden sm:block">Beginner</div>
-          </button>
-          <button data-level="2" class="lvl-btn py-2 px-1 rounded-xl text-xs font-semibold border transition text-center">
-            <div class="font-bold">Lv 2</div>
-            <div class="text-[10px] opacity-80 hidden sm:block">Elementary</div>
-          </button>
-          <button data-level="3" class="lvl-btn py-2 px-1 rounded-xl text-xs font-semibold border transition text-center">
-            <div class="font-bold">Lv 3</div>
-            <div class="text-[10px] opacity-80 hidden sm:block">Intermed.</div>
-          </button>
-          <button data-level="4" class="lvl-btn py-2 px-1 rounded-xl text-xs font-semibold border transition text-center">
-            <div class="font-bold">Lv 4</div>
-            <div class="text-[10px] opacity-80 hidden sm:block">Advanced</div>
-          </button>
-          <button data-level="5" class="lvl-btn py-2 px-1 rounded-xl text-xs font-semibold border transition text-center">
-            <div class="font-bold">Lv 5</div>
-            <div class="text-[10px] opacity-80 hidden sm:block">Fluent</div>
-          </button>
-        </div>
-        <!-- Mastery Progress Bar -->
-        <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-          <div id="level-mastery-bar" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
-        </div>
-      </div>
-
-      <!-- SHEET MUSIC & EXERCISE CARD -->
-      <div class="bg-ivory dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-md overflow-hidden flex flex-col">
-        <!-- Card Top Meta Bar -->
-        <div class="px-5 py-3.5 bg-slate-50/90 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2.5">
-            <span id="exercise-badge" class="px-2.5 py-1 rounded-lg bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-xs font-bold">
-              C Major
-            </span>
-            <span id="range-badge" class="hidden px-2.5 py-1 rounded-lg bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300 text-xs font-bold">
-              Above Treble
-            </span>
-            <span id="exercise-subtitle" class="text-sm font-medium text-slate-600 dark:text-slate-300">
-              Identify and play the note on the staff
-            </span>
-          </div>
-          <div class="flex items-center gap-3">
-            <!-- Exercise Countdown Timer Pill -->
-            <div id="exercise-timer-badge" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 text-xs font-mono font-bold transition-colors" title="Remaining Time">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M9 2h6"/></svg>
-              <span id="exercise-timer-text">10.0s</span>
-            </div>
-            <!-- Metronome Beat Indicator Dots -->
-            <div id="beat-dots" class="flex items-center gap-1.5">
-              <span class="beat-dot w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-slate-600 transition-transform duration-100"></span>
-              <span class="beat-dot w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-slate-600 transition-transform duration-100"></span>
-              <span class="beat-dot w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-slate-600 transition-transform duration-100"></span>
-              <span class="beat-dot w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-slate-600 transition-transform duration-100"></span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Countdown Timer Progress Bar -->
-        <div id="timer-bar-track" class="w-full h-1.5 bg-slate-200/70 dark:bg-slate-800 overflow-hidden">
-          <div id="timer-bar-fill" class="h-full bg-indigo-500 transition-all duration-100 ease-linear" style="width: 100%"></div>
-        </div>
-
-        <!-- SVG Notation Canvas Container -->
-        <div class="relative px-3 sm:px-6 py-4 flex items-center justify-center min-h-[220px] sm:min-h-[250px] bg-ivory dark:bg-[#131926]">
-          <div id="staff-container" class="w-full flex items-center justify-center overflow-hidden">
-            <!-- Dynamic SVG music notation injected here -->
-          </div>
-          <!-- Count-in Overlay -->
-          <div id="countin-overlay" class="hidden absolute inset-0 bg-ivory/80 dark:bg-slate-900/80 backdrop-blur-[2px] flex flex-col items-center justify-center z-10">
-            <span class="text-xs uppercase tracking-widest font-bold text-indigo-600 dark:text-indigo-400 mb-1">Get Ready</span>
-            <span id="countin-number" class="text-6xl font-serif font-bold text-slate-900 dark:text-white">1</span>
-          </div>
-        </div>
-
-        <!-- Feedback & Teacher Tip Banner -->
-        <div id="feedback-bar" class="px-5 py-3 border-t border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 flex items-start gap-3 min-h-[56px]">
-          <div id="feedback-icon" class="w-7 h-7 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 mt-0.5 text-sm font-bold">
-            🎓
-          </div>
-          <div class="flex-1 text-sm">
-            <p id="feedback-primary" class="font-semibold text-slate-800 dark:text-slate-100">Teacher's Note</p>
-            <p id="feedback-secondary" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
-              Use landmark notes (Middle C, Treble G, Bass F) as visual anchors to read nearby notes by interval.
-            </p>
-          </div>
-        </div>
-
-        <!-- Action & Playback Toolbar -->
-        <div class="px-4 sm:px-5 py-3.5 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
-          <div class="flex flex-wrap items-center gap-2">
-            <!-- Play Answer Button -->
-            <button id="btn-play-answer" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-sm font-semibold shadow-sm transition">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-              <span>Play Answer</span>
-            </button>
-
-            <!-- Play Slow (70%) Button -->
-            <button id="btn-play-slow" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium transition" title="Hear answer at 70% speed">
-              <span>🐢 70%</span>
-            </button>
-
-            <!-- Hint / Reveal Button -->
-            <button id="btn-hint" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium transition">
-              <span>💡 Hint</span>
-            </button>
-          </div>
-
-          <!-- Next Exercise Button -->
-          <button id="btn-next" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-white hover:bg-slate-800 dark:hover:bg-slate-200 text-white dark:text-slate-900 text-sm font-semibold transition">
-            <span>Next Exercise</span>
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-          </button>
-        </div>
-      </div>
-
-      <!-- INTERACTIVE INPUT AREA (Adapts per category) -->
-      <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm">
-
-        <!-- 1. QUICK NOTE / CHORD CHOICE PANEL (Shown for Notes & Chords) -->
-        <div id="choice-panel" class="mb-4">
-          <div class="flex items-center justify-between mb-2">
-            <span id="choice-panel-label" class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Quick Answer Buttons</span>
-            <span id="chord-progress-text" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hidden"></span>
-          </div>
-          <div id="choice-buttons-grid" class="grid grid-cols-7 gap-1.5 sm:gap-2">
-            <!-- Dynamically populated note or chord buttons -->
-          </div>
-        </div>
-
-        <!-- 2. INTERACTIVE PIANO KEYBOARD (Shown for Notes, Chords, Phrases) -->
-        <div id="piano-panel">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-            <div class="flex items-center gap-2">
-              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Interactive Piano</span>
-              <span class="text-[11px] px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hidden sm:inline">Keys: A–K (white) • W,E,T,Y,U (black)</span>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <button id="octave-down-btn" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold transition">− Oct</button>
-              <span id="octave-range-label" class="text-xs font-mono font-semibold text-slate-600 dark:text-slate-300 px-1">C3 – B4</span>
-              <button id="octave-up-btn" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold transition">+ Oct</button>
-            </div>
-          </div>
-
-          <!-- Scrollable Piano Container -->
-          <div class="piano-scroll overflow-x-auto pb-1">
-            <div id="piano-keys" class="relative flex h-36 sm:h-40 min-w-[560px] w-full select-none rounded-b-xl overflow-hidden border border-slate-300 dark:border-slate-700 bg-slate-200 dark:bg-slate-800">
-              <!-- Piano keys rendered via JS -->
-            </div>
-          </div>
-        </div>
-
-        <!-- 3. RHYTHM TAP PAD (Shown only for Rhythms) -->
-        <div id="rhythm-panel" class="hidden flex-col items-center gap-4 py-2">
-          <div class="flex flex-wrap items-center justify-center gap-3 w-full">
-            <button id="btn-start-rhythm-test" class="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition flex items-center gap-2">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-              <span>Start Tap Practice (with Count-In)</span>
-            </button>
-            <button id="btn-stop-rhythm" class="hidden px-5 py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm shadow-sm transition">
-              Stop
-            </button>
-          </div>
-
-          <!-- Big Responsive Tap Pad -->
-          <button id="rhythm-tap-pad" class="relative w-full max-w-md h-32 sm:h-36 rounded-3xl bg-gradient-to-b from-indigo-50 to-indigo-100/80 dark:from-indigo-950/60 dark:to-slate-800 border-2 border-indigo-300 dark:border-indigo-700 hover:border-indigo-500 active:scale-[0.98] flex flex-col items-center justify-center gap-1.5 transition shadow-inner cursor-pointer select-none">
-            <span class="text-3xl">🥁</span>
-            <span class="text-base sm:text-lg font-bold text-indigo-900 dark:text-indigo-200">TAP HERE or Press SPACEBAR</span>
-            <span id="rhythm-live-status" class="text-xs font-medium text-indigo-600 dark:text-indigo-400">Listen to "Play Answer" first, then tap along!</span>
-          </button>
-
-          <!-- Rhythm Accuracy Breakdown -->
-          <div id="rhythm-score-box" class="hidden w-full max-w-md p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-center">
-            <div class="text-xs uppercase tracking-wider font-semibold text-slate-500 dark:text-slate-400">Timing Accuracy</div>
-            <div id="rhythm-score-value" class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">94%</div>
-            <div id="rhythm-score-detail" class="text-xs text-slate-600 dark:text-slate-300 mt-1">Great steady pulse!</div>
-          </div>
-        </div>
-
+      <!-- Inline Clef Switcher -->
+      <div class="flex items-center gap-1 bg-white dark:bg-slate-900 p-1 rounded-xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <button data-clef="treble" class="clef-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition">Treble 𝄞</button>
+        <button data-clef="bass" class="clef-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition">Bass 𝄢</button>
+        <button data-clef="grand" class="clef-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition">Grand</button>
       </div>
     </div>
 
-    <!-- RIGHT CONFIGURATION & PEDAGOGY SIDEBAR (4 cols on lg) -->
-    <aside id="settings-sidebar" class="hidden lg:flex lg:col-span-4 flex-col gap-5">
+    <!-- ==================== UNIFIED HERO STAGE: CLEFS + KEYBOARD ==================== -->
+    <section class="bg-ivory dark:bg-[#111622] rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-xl shadow-slate-900/5 dark:shadow-black/40 overflow-hidden flex flex-col">
 
-      <!-- Configuration Card -->
-      <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col gap-5">
-        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-          <h3 class="font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <span>⚙️</span> Studio Configuration
-          </h3>
-          <button id="close-settings-btn" class="lg:hidden text-xs font-semibold text-indigo-600 dark:text-indigo-400">Done</button>
+      <!-- Stage Top Control Bar -->
+      <div class="px-3.5 sm:px-5 py-2.5 bg-white/85 dark:bg-slate-900/75 border-b border-slate-200/80 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
+        <!-- Left: Exercise Mode Toggle + Badges -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-toggle-exercise" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+            <svg id="exercise-toggle-icon-play" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            <svg id="exercise-toggle-icon-stop" class="w-3.5 h-3.5 hidden" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+            <span id="exercise-toggle-label">Start Exercise</span>
+          </button>
+
+          <span id="exercise-badge" class="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/80 border border-indigo-200/70 dark:border-indigo-800/70 text-indigo-700 dark:text-indigo-300 text-xs font-bold">
+            C Major
+          </span>
+          <span id="range-badge" class="hidden px-2 py-1 rounded-lg bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300 text-xs font-bold">
+            Above Treble
+          </span>
+          <span id="stage-status-pill" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-medium">
+            Free Play
+          </span>
+          <span id="exercise-subtitle" class="sr-only">Identify and play the note on the staff</span>
         </div>
 
-        <!-- Clef Selection -->
-        <div>
-          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Clef / Staff</label>
-          <div class="grid grid-cols-3 gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
-            <button data-clef="treble" class="clef-btn py-2 rounded-lg text-xs font-semibold transition">Treble 𝄞</button>
-            <button data-clef="bass" class="clef-btn py-2 rounded-lg text-xs font-semibold transition">Bass 𝄢</button>
-            <button data-clef="grand" class="clef-btn py-2 rounded-lg text-xs font-semibold transition">Both (Grand)</button>
+        <!-- Right: Compact Playback / Hint / Next + Timer & Beat Dots -->
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <button id="btn-play-answer" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 hover:bg-indigo-100 dark:hover:bg-indigo-900/70 text-indigo-700 dark:text-indigo-300 text-xs font-semibold transition" title="Play Answer">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            <span>Play</span>
+          </button>
+          <button id="btn-play-slow" type="button" class="px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition" title="Hear answer at 70% speed">
+            70%
+          </button>
+          <button id="btn-hint" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition" title="Show Hint">
+            💡 Hint
+          </button>
+          <button id="btn-next" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 dark:bg-slate-100 hover:bg-slate-800 dark:hover:bg-white text-white dark:text-slate-900 text-xs font-semibold transition" title="Next Exercise">
+            <span>Next</span>
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </button>
+
+          <div class="h-4 w-px bg-slate-200 dark:bg-slate-700 mx-0.5 hidden sm:block"></div>
+
+          <!-- Exercise Countdown Timer Pill -->
+          <div id="exercise-timer-badge" class="flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-mono font-bold transition-colors" title="Remaining Time">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M9 2h6"/></svg>
+            <span id="exercise-timer-text">Ready</span>
           </div>
-        </div>
 
-        <!-- Note Range Focus (Ledger Line Extremes) -->
-        <div>
-          <label for="range-focus-select" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Note Range Focus</label>
-          <select id="range-focus-select" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-sm font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            <option value="standard">Standard (Matches Level)</option>
-            <option value="above-treble">Above Treble Staff (G5 – E6 Ledger Lines)</option>
-            <option value="below-bass">Below Bass Staff (F2 – A1 Ledger Lines)</option>
-            <option value="both-extremes">Both Extremes (Above Treble &amp; Below Bass)</option>
-          </select>
-        </div>
-
-        <!-- Challenge Countdown Timer Configuration -->
-        <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70 space-y-3">
-          <label class="flex items-center justify-between cursor-pointer">
-            <div>
-              <span class="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200">⏱️ Challenge Timer</span>
-              <p class="text-[11px] text-slate-400">Countdown per exercise to build speed</p>
-            </div>
-            <input id="toggle-timer-enabled" type="checkbox" checked class="w-5 h-5 accent-indigo-600 rounded cursor-pointer" />
-          </label>
-          <div id="timer-config-row">
-            <div class="flex items-center justify-between mb-1">
-              <label for="timer-seconds-slider" class="text-xs font-medium text-slate-600 dark:text-slate-300">Time Limit</label>
-              <span id="timer-seconds-display" class="text-xs font-bold font-mono text-indigo-600 dark:text-indigo-400">10 sec</span>
-            </div>
-            <input id="timer-seconds-slider" type="range" min="3" max="60" step="1" value="10" class="w-full accent-indigo-600 cursor-pointer" />
-            <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
-              <span>3s (Blitz)</span>
-              <span>15s (Steady)</span>
-              <span>60s (Relaxed)</span>
-            </div>
+          <!-- Metronome Beat Indicator Dots -->
+          <div id="beat-dots" class="hidden sm:flex items-center gap-1">
+            <span class="beat-dot w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-600 transition-transform duration-100"></span>
+            <span class="beat-dot w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-600 transition-transform duration-100"></span>
+            <span class="beat-dot w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-600 transition-transform duration-100"></span>
+            <span class="beat-dot w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-600 transition-transform duration-100"></span>
           </div>
-        </div>
-
-        <!-- Tempo / Speed Slider -->
-        <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <label for="tempo-slider" class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Tempo (Speed)</label>
-            <span id="tempo-display" class="text-sm font-bold text-indigo-600 dark:text-indigo-400 font-mono">80 BPM • Andante</span>
-          </div>
-          <input id="tempo-slider" type="range" min="48" max="152" step="2" value="80" class="w-full accent-indigo-600 cursor-pointer" />
-          <div class="flex justify-between text-[10px] text-slate-400 mt-1">
-            <span>48 (Largo)</span>
-            <span>96 (Moderato)</span>
-            <span>152 (Allegro)</span>
-          </div>
-        </div>
-
-        <!-- Key Signature Selection -->
-        <div>
-          <label for="key-select" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Key Signature</label>
-          <select id="key-select" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-sm font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            <option value="auto">Auto (Matches Progressive Level)</option>
-            <option value="C">C Major (0 ♯/♭)</option>
-            <option value="G">G Major (1 ♯ — F♯)</option>
-            <option value="F">F Major (1 ♭ — B♭)</option>
-            <option value="D">D Major (2 ♯ — F♯, C♯)</option>
-            <option value="Bb">B♭ Major (2 ♭ — B♭, E♭)</option>
-            <option value="A">A Major (3 ♯ — F♯, C♯, G♯)</option>
-            <option value="Eb">E♭ Major (3 ♭ — B♭, E♭, A♭)</option>
-            <option value="E">E Major (4 ♯)</option>
-            <option value="Ab">A♭ Major (4 ♭)</option>
-          </select>
-        </div>
-
-        <!-- Practice Toggles -->
-        <div class="space-y-3 pt-1 border-t border-slate-100 dark:border-slate-800">
-          <label class="flex items-center justify-between cursor-pointer">
-            <div>
-              <span class="text-sm font-medium text-slate-800 dark:text-slate-200">Show Piano Key Labels</span>
-              <p class="text-[11px] text-slate-400">Helpful for Levels 1–2; turn off to build fluency</p>
-            </div>
-            <input id="toggle-key-labels" type="checkbox" checked class="w-5 h-5 accent-indigo-600 rounded cursor-pointer" />
-          </label>
-
-          <label class="flex items-center justify-between cursor-pointer">
-            <div>
-              <span class="text-sm font-medium text-slate-800 dark:text-slate-200">Strict Octave Matching</span>
-              <p class="text-[11px] text-slate-400">Require exact octave on piano (recommended Lv 3+)</p>
-            </div>
-            <input id="toggle-strict-octave" type="checkbox" class="w-5 h-5 accent-indigo-600 rounded cursor-pointer" />
-          </label>
-
-          <label class="flex items-center justify-between cursor-pointer">
-            <div>
-              <span class="text-sm font-medium text-slate-800 dark:text-slate-200">Auto-Advance on Correct</span>
-              <p class="text-[11px] text-slate-400">Automatically load next exercise after chime</p>
-            </div>
-            <input id="toggle-auto-next" type="checkbox" checked class="w-5 h-5 accent-indigo-600 rounded cursor-pointer" />
-          </label>
-
-          <label class="flex items-center justify-between cursor-pointer">
-            <div>
-              <span class="text-sm font-medium text-slate-800 dark:text-slate-200">Metronome Count-In</span>
-              <p class="text-[11px] text-slate-400">Hear 1 measure count-in during phrase playback</p>
-            </div>
-            <input id="toggle-countin" type="checkbox" checked class="w-5 h-5 accent-indigo-600 rounded cursor-pointer" />
-          </label>
         </div>
       </div>
 
-      <!-- Music Teacher's Guide Card -->
-      <div class="bg-gradient-to-br from-indigo-50 via-white to-amber-50/40 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/40 rounded-3xl border border-indigo-100 dark:border-slate-800 p-5 shadow-sm">
-        <div class="flex items-center gap-2 mb-2.5">
-          <span class="text-lg">🎻</span>
-          <h3 class="font-serif text-base font-semibold text-slate-900 dark:text-white">Teacher's Sight-Reading Method</h3>
+      <!-- Hairline Countdown Progress Track -->
+      <div id="timer-bar-track" class="w-full h-1 bg-slate-200/70 dark:bg-slate-800 overflow-hidden">
+        <div id="timer-bar-fill" class="h-full bg-slate-300 dark:bg-slate-700 transition-all duration-100 ease-linear" style="width: 100%"></div>
+      </div>
+
+      <!-- HERO SVG NOTATION CANVAS (Directly Paired Above Keyboard) -->
+      <div class="relative px-3 sm:px-6 py-1.5 sm:py-2 flex items-center justify-center min-h-[160px] sm:min-h-[180px] bg-ivory dark:bg-[#111622]">
+        <div id="staff-container" class="w-full flex items-center justify-center overflow-hidden">
+          <!-- Dynamic SVG music notation injected here -->
         </div>
-        <div id="teacher-curriculum-guide" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 space-y-2 leading-relaxed">
+
+        <!-- Subtle Non-Blocking Floating Feedback Pill -->
+        <div id="floating-feedback" class="pointer-events-none opacity-0 transition-opacity duration-200 absolute bottom-2 left-1/2 -translate-x-1/2 z-10 max-w-[92%] px-3.5 py-1.5 rounded-full shadow-md border text-xs font-medium flex items-center gap-2 whitespace-nowrap truncate bg-white/95 dark:bg-slate-900/95 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200">
+          <span id="floating-feedback-badge" class="font-bold"></span>
+          <span id="floating-feedback-detail" class="truncate opacity-85"></span>
+        </div>
+
+        <!-- Count-in Overlay -->
+        <div id="countin-overlay" class="hidden absolute inset-0 bg-ivory/80 dark:bg-slate-900/80 backdrop-blur-[2px] flex flex-col items-center justify-center z-20">
+          <span class="text-xs uppercase tracking-widest font-bold text-indigo-600 dark:text-indigo-400 mb-1">Get Ready</span>
+          <span id="countin-number" class="text-6xl font-serif font-bold text-slate-900 dark:text-white">1</span>
+        </div>
+      </div>
+
+      <!-- DIRECTLY ATTACHED INTERACTIVE PIANO KEYBOARD -->
+      <div id="piano-panel" class="border-t border-slate-200/90 dark:border-slate-800 bg-slate-100/90 dark:bg-slate-900/95 px-3 sm:px-4 pt-2 pb-3">
+        <!-- Slim Piano Micro-Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div class="flex items-center gap-1.5">
+            <button id="octave-down-btn" type="button" class="px-2 py-0.5 rounded-md bg-white dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold transition">− Oct</button>
+            <span id="octave-range-label" class="text-[11px] font-mono font-semibold text-slate-600 dark:text-slate-300 px-1">C3 – B4</span>
+            <button id="octave-up-btn" type="button" class="px-2 py-0.5 rounded-md bg-white dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold transition">+ Oct</button>
+            <span class="text-[11px] text-slate-400 dark:text-slate-500 hidden sm:inline pl-2">Keys: A–K (white) • W,E,T,Y,U (black)</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="chord-progress-text" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hidden"></span>
+            <span id="piano-mode-hint" class="text-[11px] font-medium text-slate-400 dark:text-slate-500">Free Play — press Start Exercise to score</span>
+          </div>
+        </div>
+
+        <!-- Scrollable Piano Container -->
+        <div class="piano-scroll overflow-x-auto pb-0.5">
+          <div id="piano-keys" class="relative flex h-36 sm:h-[172px] min-w-[560px] w-full select-none rounded-b-2xl overflow-hidden border border-slate-300 dark:border-slate-700 bg-slate-200 dark:bg-slate-950 shadow-inner">
+            <!-- Piano keys rendered via JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- RHYTHM TAP PAD (Shown only for Rhythms, directly attached to staff) -->
+      <div id="rhythm-panel" class="hidden border-t border-slate-200/90 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900/95 px-4 py-4 flex-col items-center gap-3">
+        <div class="flex flex-wrap items-center justify-center gap-3 w-full">
+          <button id="btn-start-rhythm-test" type="button" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition flex items-center gap-2">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            <span>Start Tap Practice (with Count-In)</span>
+          </button>
+          <button id="btn-stop-rhythm" type="button" class="hidden px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm shadow-sm transition">
+            Stop
+          </button>
+        </div>
+
+        <!-- Big Responsive Tap Pad -->
+        <button id="rhythm-tap-pad" type="button" class="relative w-full max-w-md h-32 sm:h-36 rounded-3xl bg-gradient-to-b from-indigo-50 to-indigo-100/80 dark:from-indigo-950/60 dark:to-slate-800 border-2 border-indigo-300 dark:border-indigo-700 hover:border-indigo-500 active:scale-[0.98] flex flex-col items-center justify-center gap-1.5 transition shadow-inner cursor-pointer select-none">
+          <span class="text-3xl">🥁</span>
+          <span class="text-base sm:text-lg font-bold text-indigo-900 dark:text-indigo-200">TAP HERE or Press SPACEBAR</span>
+          <span id="rhythm-live-status" class="text-xs font-medium text-indigo-600 dark:text-indigo-400">Listen to "Play" first, then tap along!</span>
+        </button>
+
+        <!-- Rhythm Accuracy Breakdown -->
+        <div id="rhythm-score-box" class="hidden w-full max-w-md p-3.5 rounded-2xl bg-white dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-center">
+          <div class="text-xs uppercase tracking-wider font-semibold text-slate-500 dark:text-slate-400">Timing Accuracy</div>
+          <div id="rhythm-score-value" class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">94%</div>
+          <div id="rhythm-score-detail" class="text-xs text-slate-600 dark:text-slate-300 mt-1">Great steady pulse!</div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- QUICK ANSWER BUTTONS (Positioned below the stage so nothing separates clefs & keyboard) -->
+    <div id="choice-panel" class="bg-white/85 dark:bg-slate-900/85 rounded-2xl border border-slate-200/80 dark:border-slate-800 px-4 py-2.5 shadow-sm transition-opacity">
+      <div class="flex items-center justify-between mb-2">
+        <span id="choice-panel-label" class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Quick Note Buttons</span>
+      </div>
+      <div id="choice-buttons-grid" class="grid grid-cols-7 gap-1.5 sm:gap-2">
+        <!-- Dynamically populated note or chord buttons -->
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ==================== SLIDE-OVER SETTINGS DRAWER ==================== -->
+  <div id="settings-backdrop" class="fixed inset-0 z-40 bg-slate-950/40 backdrop-blur-[2px] hidden opacity-0 transition-opacity duration-200"></div>
+
+  <aside id="settings-sidebar" class="fixed top-0 right-0 z-50 h-full w-full max-w-sm bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl transform translate-x-full transition-transform duration-200 ease-out flex flex-col" aria-label="Studio Configuration">
+    <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+      <h3 class="font-bold text-slate-900 dark:text-white flex items-center gap-2 text-base">
+        <span>⚙️</span> Studio Settings
+      </h3>
+      <button id="close-settings-btn" type="button" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition" aria-label="Close Settings">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto p-5 space-y-5">
+      <!-- Note Range Focus (Ledger Line Extremes) -->
+      <div>
+        <label for="range-focus-select" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Note Range Focus</label>
+        <select id="range-focus-select" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-sm font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <option value="standard">Standard (Matches Level)</option>
+          <option value="above-treble">Above Treble Staff (G5 – E6 Ledger Lines)</option>
+          <option value="below-bass">Below Bass Staff (F2 – A1 Ledger Lines)</option>
+          <option value="both-extremes">Both Extremes (Above Treble &amp; Below Bass)</option>
+        </select>
+      </div>
+
+      <!-- Challenge Countdown Timer Configuration -->
+      <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70 space-y-3">
+        <label class="flex items-center justify-between cursor-pointer">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200">⏱️ Challenge Timer</span>
+            <p class="text-[11px] text-slate-400">Countdown per exercise when active</p>
+          </div>
+          <input id="toggle-timer-enabled" type="checkbox" checked class="w-5 h-5 accent-indigo-600 rounded cursor-pointer" />
+        </label>
+        <div id="timer-config-row">
+          <div class="flex items-center justify-between mb-1">
+            <label for="timer-seconds-slider" class="text-xs font-medium text-slate-600 dark:text-slate-300">Time Limit</label>
+            <span id="timer-seconds-display" class="text-xs font-bold font-mono text-indigo-600 dark:text-indigo-400">10 sec</span>
+          </div>
+          <input id="timer-seconds-slider" type="range" min="3" max="60" step="1" value="10" class="w-full accent-indigo-600 cursor-pointer" />
+          <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
+            <span>3s (Blitz)</span>
+            <span>15s (Steady)</span>
+            <span>60s (Relaxed)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tempo / Speed Slider -->
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <label for="tempo-slider" class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Tempo (Speed)</label>
+          <span id="tempo-display" class="text-sm font-bold text-indigo-600 dark:text-indigo-400 font-mono">80 BPM • Andante</span>
+        </div>
+        <input id="tempo-slider" type="range" min="48" max="152" step="2" value="80" class="w-full accent-indigo-600 cursor-pointer" />
+        <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+          <span>48 (Largo)</span>
+          <span>96 (Moderato)</span>
+          <span>152 (Allegro)</span>
+        </div>
+      </div>
+
+      <!-- Key Signature Selection -->
+      <div>
+        <label for="key-select" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Key Signature</label>
+        <select id="key-select" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-sm font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <option value="auto">Auto (Matches Progressive Level)</option>
+          <option value="C">C Major (0 ♯/♭)</option>
+          <option value="G">G Major (1 ♯ — F♯)</option>
+          <option value="F">F Major (1 ♭ — B♭)</option>
+          <option value="D">D Major (2 ♯ — F♯, C♯)</option>
+          <option value="Bb">B♭ Major (2 ♭ — B♭, E♭)</option>
+          <option value="A">A Major (3 ♯ — F♯, C♯, G♯)</option>
+          <option value="Eb">E♭ Major (3 ♭ — B♭, E♭, A♭)</option>
+          <option value="E">E Major (4 ♯)</option>
+          <option value="Ab">A♭ Major (4 ♭)</option>
+        </select>
+      </div>
+
+      <!-- Practice Toggles -->
+      <div class="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+        <label class="flex items-center justify-between cursor-pointer">
+          <div>
+            <span class="text-sm font-medium text-slate-800 dark:text-slate-200">Show Piano Key Labels</span>
+            <p class="text-[11px] text-slate-400">Helpful for Levels 1–2; turn off for fluency</p>
+          </div>
+          <input id="toggle-key-labels" type="checkbox" checked class="w-5 h-5 accent-indigo-600 rounded cursor-pointer" />
+        </label>
+
+        <label class="flex items-center justify-between cursor-pointer">
+          <div>
+            <span class="text-sm font-medium text-slate-800 dark:text-slate-200">Strict Octave Matching</span>
+            <p class="text-[11px] text-slate-400">Require exact octave on piano</p>
+          </div>
+          <input id="toggle-strict-octave" type="checkbox" class="w-5 h-5 accent-indigo-600 rounded cursor-pointer" />
+        </label>
+
+        <label class="flex items-center justify-between cursor-pointer">
+          <div>
+            <span class="text-sm font-medium text-slate-800 dark:text-slate-200">Auto-Advance on Correct</span>
+            <p class="text-[11px] text-slate-400">Load next exercise automatically</p>
+          </div>
+          <input id="toggle-auto-next" type="checkbox" checked class="w-5 h-5 accent-indigo-600 rounded cursor-pointer" />
+        </label>
+
+        <label class="flex items-center justify-between cursor-pointer">
+          <div>
+            <span class="text-sm font-medium text-slate-800 dark:text-slate-200">Metronome Count-In</span>
+            <p class="text-[11px] text-slate-400">Hear 1 measure count-in during playback</p>
+          </div>
+          <input id="toggle-countin" type="checkbox" checked class="w-5 h-5 accent-indigo-600 rounded cursor-pointer" />
+        </label>
+      </div>
+
+      <!-- Compact Teacher's Method Card inside Drawer -->
+      <div class="bg-gradient-to-br from-indigo-50 via-white to-amber-50/40 dark:from-slate-800/70 dark:via-slate-900 dark:to-indigo-950/30 rounded-2xl border border-indigo-100 dark:border-slate-800 p-4">
+        <div class="flex items-center gap-2 mb-2">
+          <span class="text-base">🎻</span>
+          <h4 class="font-serif text-sm font-semibold text-slate-900 dark:text-white">Teacher's Sight-Reading Guide</h4>
+        </div>
+        <div id="teacher-curriculum-guide" class="text-xs text-slate-600 dark:text-slate-300 space-y-2 leading-relaxed">
           <!-- Updated dynamically per category & level -->
         </div>
-        <div class="mt-4 pt-3 border-t border-indigo-100/80 dark:border-slate-800 flex items-center justify-between text-xs">
+        <div class="mt-3 pt-2.5 border-t border-indigo-100/80 dark:border-slate-800 flex items-center justify-between text-xs">
           <span class="text-slate-500 dark:text-slate-400">Completed Exercises</span>
           <span id="total-completed" class="font-bold text-indigo-600 dark:text-indigo-400">0</span>
         </div>
       </div>
-
-    </aside>
-  </main>
+    </div>
+  </aside>
 
   <!-- Toast Notification Container (No alert() used!) -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
@@ -810,9 +801,13 @@
 
       // Active Exercise Object
       exercise: null,
+      exerciseActive: false,
       phraseIndex: 0,
       chordSelectedMidis: new Set(),
       isPlayingBack: false,
+      autoNextTimeout: null,
+      feedbackTimeout: null,
+      freePlayStatusTimeout: null,
 
       // Countdown Timer Runtime
       timerInterval: null,
@@ -1328,7 +1323,7 @@
       const staffLeft = 36;
       const staffRight = svgWidth - 28;
 
-      let svg = `<svg viewBox="0 0 ${svgWidth} ${svgHeight}" class="w-full h-auto max-h-[260px]" role="img" aria-label="Music Notation Staff">`;
+      let svg = `<svg viewBox="0 0 ${svgWidth} ${svgHeight}" class="w-full h-auto max-h-[285px]" role="img" aria-label="Music Notation Staff">`;
 
       // Helper to draw 5 staff lines
       const drawFiveLines = (bottomY) => {
@@ -1802,6 +1797,20 @@
         setTimeout(() => keyEl.classList.remove('key-active'), 160);
       }
 
+      if (!state.exerciseActive) {
+        const noteNames = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+        const noteLabel = `${noteNames[midi % 12]}${Math.floor(midi / 12) - 1}`;
+        const pill = document.getElementById('stage-status-pill');
+        if (pill) {
+          pill.textContent = `Free Play · ${noteLabel}`;
+          clearTimeout(state.freePlayStatusTimeout);
+          state.freePlayStatusTimeout = setTimeout(() => {
+            if (!state.exerciseActive) pill.textContent = 'Free Play';
+          }, 1200);
+        }
+        return;
+      }
+
       const ex = state.exercise;
       if (!ex || state.isPlayingBack) return;
 
@@ -1819,7 +1828,7 @@
     }
 
     function evaluateSingleNote(isCorrect, targetPitch, playedMidi = null) {
-      if (state.timerExpired) return;
+      if (!state.exerciseActive || state.timerExpired) return;
       state.totalAttempts++;
       const n = state.exercise.notes[0];
       if (isCorrect) {
@@ -1833,7 +1842,7 @@
         renderMusicStaff();
         updateHeaderStats();
         if (state.autoNext) {
-          setTimeout(() => loadNewExercise(), 900);
+          scheduleAutoNext(900);
         }
       } else {
         state.streak = 0;
@@ -1843,16 +1852,16 @@
         if (playedMidi !== null && state.strictOctave) {
           tip += playedMidi < targetPitch.midi ? 'Your note was too low — try moving higher.' : 'Your note was too high — try moving lower.';
         } else {
-          tip += 'Look at the nearest landmark note or click "Hint" for guidance.';
+          tip += 'Use a nearby landmark or click Hint.';
         }
-        setFeedback('error', 'Not quite — try again!', tip);
+        setFeedback('error', 'Not quite', tip);
         renderMusicStaff();
         updateHeaderStats();
       }
     }
 
     function evaluatePhraseNote(playedMidi) {
-      if (state.timerExpired) return;
+      if (!state.exerciseActive || state.timerExpired) return;
       const ex = state.exercise;
       const idx = state.phraseIndex;
       if (idx >= ex.notes.length) return;
@@ -1871,29 +1880,29 @@
 
         if (state.phraseIndex < ex.notes.length) {
           ex.notes[state.phraseIndex].status = 'active';
-          setFeedback('info', `Good! (${state.phraseIndex} / ${ex.notes.length})`, `Keep your eyes moving ahead to the next note.`);
+          setFeedback('info', `${state.phraseIndex} / ${ex.notes.length}`, 'Keep reading ahead to the next note.');
         } else {
           stopExerciseTimer();
           state.streak++;
           recordMastery();
-          setFeedback('success', 'Phrase Completed!', 'Wonderful sight-reading! Try "Play Answer" to hear it in tempo, or continue.');
+          setFeedback('success', 'Phrase Complete!', 'Nice sight-reading!');
           if (state.autoNext) {
-            setTimeout(() => loadNewExercise(), 1200);
+            scheduleAutoNext(1200);
           }
         }
       } else {
         state.streak = 0;
         target.status = 'wrong';
         flashPianoKey(playedMidi, 'key-wrong', 300);
-        const dirHint = playedMidi < target.pitch.midi ? 'Try a higher pitch.' : 'Try a lower pitch.';
-        setFeedback('error', `Check note #${idx + 1}`, `${dirHint} Expected ${target.pitch.displayName} (or press Hint).`);
+        const dirHint = playedMidi < target.pitch.midi ? 'Try higher.' : 'Try lower.';
+        setFeedback('error', `Note #${idx + 1}`, `${dirHint} Expected ${target.pitch.displayName}.`);
       }
       renderMusicStaff();
       updateHeaderStats();
     }
 
     function evaluateChordPianoKey(playedMidi) {
-      if (state.timerExpired) return;
+      if (!state.exerciseActive || state.timerExpired) return;
       const ex = state.exercise;
       const targetPCs = ex.chordNotes.map(cn => cn.pitch.midi % 12);
       const pc = playedMidi % 12;
@@ -1917,16 +1926,16 @@
           state.streak++;
           recordMastery();
           AudioEngine.playChord(ex.chordNotes.map(c => c.pitch.midi), '2n', false);
-          setFeedback('success', `Chord Played: ${ex.answerLabel}!`, ex.hint);
-          if (state.autoNext) setTimeout(() => loadNewExercise(), 1300);
+          setFeedback('success', `Chord: ${ex.answerLabel}`, ex.hint);
+          if (state.autoNext) scheduleAutoNext(1300);
         } else {
-          setFeedback('info', 'Nice chord tone!', `Find ${remaining.length} more note(s) to complete the harmony.`);
+          setFeedback('info', 'Chord tone!', `${remaining.length} more note(s) to complete.`);
         }
       } else {
         state.totalAttempts++;
         state.streak = 0;
         flashPianoKey(playedMidi, 'key-wrong', 350);
-        setFeedback('error', 'Outside the chord', 'That pitch is not in the written chord. Read from the bottom note upward.');
+        setFeedback('error', 'Outside chord', 'Read from the bottom note upward.');
       }
       renderMusicStaff();
       updateHeaderStats();
@@ -1952,7 +1961,7 @@
       panel.classList.remove('hidden');
 
       if (ex.type === 'notes') {
-        label.textContent = 'Quick Note Name Buttons (or play on piano below)';
+        label.textContent = 'Quick Note Buttons (or play on piano above)';
         grid.className = 'grid grid-cols-7 gap-1.5 sm:gap-2';
         const keyObj = KEY_SIGNATURES[ex.keyId];
 
@@ -1963,6 +1972,10 @@
           btn.className = 'py-2.5 sm:py-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 border border-slate-200 dark:border-slate-700 font-bold text-sm sm:text-base text-slate-800 dark:text-slate-100 transition active:scale-95';
           btn.textContent = `${letter}${fmtAcc(keyAcc)}`;
           btn.addEventListener('click', () => {
+            if (!state.exerciseActive) {
+              showToast('Click "Start Exercise" to begin practicing');
+              return;
+            }
             const target = ex.notes[0].pitch;
             // Match letter & accidental (if chromatic accidental on Lv 4-5, letter match shows accidental reminder)
             const expectedLabel = `${target.letter}${fmtAcc(target.accidental)}`;
@@ -1973,7 +1986,7 @@
           grid.appendChild(btn);
         });
       } else if (ex.type === 'chords') {
-        label.textContent = 'Identify Harmony (or play all chord tones on piano below)';
+        label.textContent = 'Identify Harmony (or play all chord tones on piano above)';
         grid.className = 'grid grid-cols-2 sm:grid-cols-4 gap-2';
 
         ex.options.forEach(opt => {
@@ -1982,6 +1995,10 @@
           btn.className = 'py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 border border-slate-200 dark:border-slate-700 font-semibold text-xs sm:text-sm text-slate-800 dark:text-slate-100 transition active:scale-95';
           btn.textContent = opt;
           btn.addEventListener('click', () => {
+            if (!state.exerciseActive) {
+              showToast('Click "Start Exercise" to begin practicing');
+              return;
+            }
             if (state.timerExpired) return;
             state.totalAttempts++;
             if (opt === ex.answerLabel) {
@@ -1992,12 +2009,12 @@
               recordMastery();
               AudioEngine.playChord(ex.chordNotes.map(c => c.pitch.midi), '2n', true);
               setFeedback('success', `Correct! ${ex.answerLabel}`, ex.hint);
-              if (state.autoNext) setTimeout(() => loadNewExercise(), 1450);
+              if (state.autoNext) scheduleAutoNext(1450);
             } else {
               state.streak = 0;
               ex.chordNotes.forEach(c => c.status = 'wrong');
               AudioEngine.playFeedbackChime(false);
-              setFeedback('error', `Not ${opt}`, 'Look at the spacing between the notes or press "Play Answer" to hear the quality.');
+              setFeedback('error', `Not ${opt}`, 'Check note spacing or click Play to hear it.');
             }
             renderMusicStaff();
             updateHeaderStats();
@@ -2316,8 +2333,39 @@
     }
 
     // ---------------------------------------------------------------------------
-    // 9B. EXERCISE COUNTDOWN TIMER ENGINE
+    // 9B. EXERCISE MODE & COUNTDOWN TIMER ENGINE
     // ---------------------------------------------------------------------------
+    function scheduleAutoNext(delayMs) {
+      if (state.autoNextTimeout) {
+        clearTimeout(state.autoNextTimeout);
+        state.autoNextTimeout = null;
+      }
+      state.autoNextTimeout = setTimeout(() => {
+        state.autoNextTimeout = null;
+        if (state.exerciseActive) loadNewExercise();
+      }, delayMs);
+    }
+
+    function updateTimerIdleUI() {
+      const badge = document.getElementById('exercise-timer-badge');
+      const track = document.getElementById('timer-bar-track');
+      const textEl = document.getElementById('exercise-timer-text');
+      const fill = document.getElementById('timer-bar-fill');
+
+      if (!state.timerEnabled) {
+        badge.classList.add('hidden');
+        track.classList.add('hidden');
+        return;
+      }
+
+      badge.classList.remove('hidden');
+      track.classList.remove('hidden');
+      textEl.textContent = 'Ready';
+      fill.style.width = '100%';
+      fill.className = 'h-full bg-slate-300 dark:bg-slate-700 transition-all duration-100 ease-linear';
+      badge.className = 'flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-mono font-bold transition-colors';
+    }
+
     function stopExerciseTimer() {
       if (state.timerInterval) {
         clearInterval(state.timerInterval);
@@ -2328,6 +2376,11 @@
     function startExerciseTimer() {
       stopExerciseTimer();
       state.timerExpired = false;
+
+      if (!state.exerciseActive) {
+        updateTimerIdleUI();
+        return;
+      }
 
       const badge = document.getElementById('exercise-timer-badge');
       const track = document.getElementById('timer-bar-track');
@@ -2367,19 +2420,19 @@
 
       if (pct <= 22) {
         fill.className = 'h-full bg-rose-500 transition-all duration-100 ease-linear';
-        badge.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/70 border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-mono font-bold transition-colors';
+        badge.className = 'flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/70 border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-mono font-bold transition-colors';
       } else if (pct <= 45) {
         fill.className = 'h-full bg-amber-500 transition-all duration-100 ease-linear';
-        badge.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/70 border border-amber-300 dark:border-amber-800 text-amber-700 dark:text-amber-300 text-xs font-mono font-bold transition-colors';
+        badge.className = 'flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/70 border border-amber-300 dark:border-amber-800 text-amber-700 dark:text-amber-300 text-xs font-mono font-bold transition-colors';
       } else {
         fill.className = 'h-full bg-indigo-500 transition-all duration-100 ease-linear';
-        badge.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 text-xs font-mono font-bold transition-colors';
+        badge.className = 'flex items-center gap-1 px-2 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 text-xs font-mono font-bold transition-colors';
       }
     }
 
     function handleTimerExpired() {
       const ex = state.exercise;
-      if (!ex) return;
+      if (!state.exerciseActive || !ex) return;
       state.timerExpired = true;
       state.totalAttempts++;
       state.streak = 0;
@@ -2389,25 +2442,101 @@
       let answerSummary = ex.hint;
       if (ex.type === 'notes') {
         ex.notes[0].status = 'wrong';
-        answerSummary = `Answer: ${ex.notes[0].pitch.displayName}${ex.notes[0].pitch.octave}. ${ex.hint}`;
+        answerSummary = `Answer: ${ex.notes[0].pitch.displayName}${ex.notes[0].pitch.octave}`;
         flashPianoKey(ex.notes[0].pitch.midi, 'key-playback', 1200);
       } else if (ex.type === 'chords') {
         ex.chordNotes.forEach(c => c.status = 'wrong');
-        answerSummary = `Answer: ${ex.answerLabel}. ${ex.hint}`;
+        answerSummary = `Answer: ${ex.answerLabel}`;
       } else if (ex.type === 'phrases') {
         if (ex.notes[state.phraseIndex]) ex.notes[state.phraseIndex].status = 'wrong';
-        answerSummary = `Reached note ${state.phraseIndex} of ${ex.notes.length}. Press "Play Answer" to hear it!`;
+        answerSummary = `Reached note ${state.phraseIndex} of ${ex.notes.length}`;
       }
 
-      setFeedback('error', "⏱️ Time's Up!", answerSummary);
+      setFeedback('error', "Time's Up!", answerSummary);
       renderMusicStaff();
       updateHeaderStats();
 
       if (state.autoNext) {
-        const autoId = setTimeout(() => {
-          if (state.timerExpired) loadNewExercise();
-        }, 1900);
-        AudioEngine.scheduledIds.push(autoId);
+        scheduleAutoNext(1900);
+      }
+    }
+
+    function updateExerciseModeUI() {
+      const btn = document.getElementById('btn-toggle-exercise');
+      const playIcon = document.getElementById('exercise-toggle-icon-play');
+      const stopIcon = document.getElementById('exercise-toggle-icon-stop');
+      const label = document.getElementById('exercise-toggle-label');
+      const statusPill = document.getElementById('stage-status-pill');
+      const pianoHint = document.getElementById('piano-mode-hint');
+      const choicePanel = document.getElementById('choice-panel');
+
+      if (state.exerciseActive) {
+        btn.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 active:scale-[0.98] text-white text-xs sm:text-sm font-semibold shadow-sm transition';
+        playIcon.classList.add('hidden');
+        stopIcon.classList.remove('hidden');
+        label.textContent = 'Stop Exercise';
+        statusPill.className = 'px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200/80 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-300 text-xs font-semibold';
+        statusPill.textContent = 'Active';
+        if (pianoHint) pianoHint.textContent = 'Exercise Active';
+        if (choicePanel) choicePanel.classList.remove('opacity-60');
+      } else {
+        btn.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-xs sm:text-sm font-semibold shadow-sm transition';
+        playIcon.classList.remove('hidden');
+        stopIcon.classList.add('hidden');
+        label.textContent = 'Start Exercise';
+        statusPill.className = 'px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-medium';
+        statusPill.textContent = 'Free Play';
+        if (pianoHint) pianoHint.textContent = 'Free Play — press Start Exercise to score';
+        if (choicePanel) choicePanel.classList.add('opacity-60');
+      }
+    }
+
+    function startExerciseMode() {
+      state.exerciseActive = true;
+      updateExerciseModeUI();
+      loadNewExercise();
+    }
+
+    function stopExerciseMode() {
+      state.exerciseActive = false;
+      if (state.autoNextTimeout) {
+        clearTimeout(state.autoNextTimeout);
+        state.autoNextTimeout = null;
+      }
+      stopAllPlayback();
+      stopExerciseTimer();
+      state.timerExpired = false;
+      state.phraseIndex = 0;
+      state.chordSelectedMidis.clear();
+
+      if (state.exercise) {
+        if (state.exercise.notes) {
+          state.exercise.notes.forEach((n, idx) => {
+            n.status = (state.exercise.type === 'phrases' && idx === 0) ? 'active' : 'pending';
+          });
+        }
+        if (state.exercise.chordNotes) {
+          state.exercise.chordNotes.forEach(c => { c.status = 'pending'; });
+        }
+        if (state.exercise.items) {
+          state.exercise.items.forEach(it => { it.status = 'pending'; });
+        }
+        renderMusicStaff();
+      }
+
+      const progEl = document.getElementById('chord-progress-text');
+      if (progEl) progEl.classList.add('hidden');
+
+      hideFloatingFeedback();
+      updateTimerIdleUI();
+      updateExerciseModeUI();
+    }
+
+    function toggleExerciseMode() {
+      if (state.exerciseActive) {
+        stopExerciseMode();
+      } else {
+        startExerciseMode();
       }
     }
 
@@ -2415,8 +2544,13 @@
     // 10. UI SYNCHRONIZATION, FEEDBACK & TOASTS
     // ---------------------------------------------------------------------------
     function loadNewExercise() {
+      if (state.autoNextTimeout) {
+        clearTimeout(state.autoNextTimeout);
+        state.autoNextTimeout = null;
+      }
       stopAllPlayback();
       stopExerciseTimer();
+      hideFloatingFeedback();
       state.phraseIndex = 0;
       state.chordSelectedMidis.clear();
 
@@ -2465,29 +2599,41 @@
       renderMusicStaff();
       renderChoicePanel();
       renderPiano();
-      setFeedback('info', "Teacher's Tip", LEVEL_INFO[state.level].guide[state.category].replace(/<[^>]*>/g, ''));
       updateCurriculumUI();
+      updateExerciseModeUI();
       startExerciseTimer();
     }
 
+    function hideFloatingFeedback() {
+      const box = document.getElementById('floating-feedback');
+      if (!box) return;
+      clearTimeout(state.feedbackTimeout);
+      box.classList.remove('opacity-100');
+      box.classList.add('opacity-0');
+    }
+
     function setFeedback(type, primary, secondary) {
-      const icon = document.getElementById('feedback-icon');
-      const p = document.getElementById('feedback-primary');
-      const s = document.getElementById('feedback-secondary');
+      const box = document.getElementById('floating-feedback');
+      const badge = document.getElementById('floating-feedback-badge');
+      const detail = document.getElementById('floating-feedback-detail');
+      if (!box || !badge || !detail) return;
 
-      p.textContent = primary;
-      s.textContent = secondary;
+      badge.textContent = primary;
+      detail.textContent = secondary || '';
 
+      let colorClasses = 'bg-white/95 dark:bg-slate-900/95 border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-200';
       if (type === 'success') {
-        icon.className = 'w-7 h-7 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5 text-sm font-bold';
-        icon.textContent = '✓';
+        colorClasses = 'bg-emerald-50/95 dark:bg-emerald-950/95 border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-200';
       } else if (type === 'error') {
-        icon.className = 'w-7 h-7 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 mt-0.5 text-sm font-bold';
-        icon.textContent = '!';
-      } else {
-        icon.className = 'w-7 h-7 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 mt-0.5 text-sm font-bold';
-        icon.textContent = '🎓';
+        colorClasses = 'bg-rose-50/95 dark:bg-rose-950/95 border-rose-300 dark:border-rose-700 text-rose-800 dark:text-rose-200';
       }
+
+      box.className = `pointer-events-none opacity-100 transition-opacity duration-200 absolute bottom-2 left-1/2 -translate-x-1/2 z-10 max-w-[92%] px-3.5 py-1.5 rounded-full shadow-md border text-xs font-medium flex items-center gap-2 whitespace-nowrap truncate ${colorClasses}`;
+
+      clearTimeout(state.feedbackTimeout);
+      state.feedbackTimeout = setTimeout(() => {
+        hideFloatingFeedback();
+      }, type === 'error' ? 3200 : 2400);
     }
 
     function recordMastery() {
@@ -2512,39 +2658,39 @@
     }
 
     function updateCurriculumUI() {
-      // Category Buttons
+      // Category Buttons (Desktop Header & Mobile Strip)
       document.querySelectorAll('.cat-btn').forEach(btn => {
         const active = btn.dataset.category === state.category;
         btn.className = active
-          ? 'cat-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-semibold transition bg-indigo-600 text-white shadow-sm'
-          : 'cat-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-semibold transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800';
+          ? 'cat-btn flex items-center justify-center gap-1.5 py-1.5 px-2.5 sm:px-3 rounded-lg text-xs font-semibold transition bg-indigo-600 text-white shadow-sm'
+          : 'cat-btn flex items-center justify-center gap-1.5 py-1.5 px-2.5 sm:px-3 rounded-lg text-xs font-semibold transition text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-700/60';
       });
 
-      // Level Buttons
+      // Level Buttons (Compact inline pills)
       document.querySelectorAll('.lvl-btn').forEach(btn => {
         const lvl = Number(btn.dataset.level);
         const active = lvl === state.level;
         const mastered = state.mastery[state.category][lvl - 1] >= 10;
         btn.className = active
-          ? 'lvl-btn py-2 px-1 rounded-xl text-xs font-semibold border transition text-center bg-indigo-50 dark:bg-indigo-950/70 border-indigo-500 text-indigo-700 dark:text-indigo-300 shadow-sm'
+          ? 'lvl-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition bg-indigo-600 border-indigo-600 text-white shadow-sm'
           : (mastered
-            ? 'lvl-btn py-2 px-1 rounded-xl text-xs font-semibold border transition text-center bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 hover:border-emerald-400'
-            : 'lvl-btn py-2 px-1 rounded-xl text-xs font-semibold border transition text-center bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-slate-300');
+            ? 'lvl-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 hover:border-emerald-400'
+            : 'lvl-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-slate-300');
       });
 
       // Clef Buttons
       document.querySelectorAll('.clef-btn').forEach(btn => {
         const active = btn.dataset.clef === state.clef;
         btn.className = active
-          ? 'clef-btn py-2 rounded-lg text-xs font-semibold transition bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm'
-          : 'clef-btn py-2 rounded-lg text-xs font-semibold transition text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+          ? 'clef-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition bg-indigo-50 dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 shadow-sm'
+          : 'clef-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
       });
 
       // Level title & mastery bar
       const info = LEVEL_INFO[state.level];
       const count = state.mastery[state.category][state.level - 1];
       document.getElementById('level-title').textContent = info.title;
-      document.getElementById('level-mastery-text').textContent = `${count} / 10`;
+      document.getElementById('level-mastery-text').textContent = `${count}/10`;
       document.getElementById('level-mastery-bar').style.width = `${(count / 10) * 100}%`;
 
       // Teacher's Method Sidebar
@@ -2637,7 +2783,7 @@
         state.timerSeconds = Number(e.target.value);
         document.getElementById('timer-seconds-display').textContent = `${state.timerSeconds} sec`;
         saveProgress();
-        if (state.timerEnabled) {
+        if (state.timerEnabled && state.exerciseActive) {
           startExerciseTimer();
         }
       });
@@ -2678,13 +2824,16 @@
         saveProgress();
       });
 
+      // Start / Stop Exercise Mode Toggle
+      document.getElementById('btn-toggle-exercise').addEventListener('click', toggleExerciseMode);
+
       // Playback & Exercise Action Buttons
       document.getElementById('btn-play-answer').addEventListener('click', () => playCurrentAnswer(1));
       document.getElementById('btn-play-slow').addEventListener('click', () => playCurrentAnswer(0.7));
       document.getElementById('btn-next').addEventListener('click', () => loadNewExercise());
       document.getElementById('btn-hint').addEventListener('click', () => {
         if (!state.exercise) return;
-        setFeedback('info', 'Teacher Hint', state.exercise.hint);
+        setFeedback('info', 'Hint', state.exercise.hint);
         if (state.exercise.type === 'notes') {
           flashPianoKey(state.exercise.notes[0].pitch.midi, 'key-playback', 900);
         } else if (state.exercise.type === 'phrases') {
@@ -2715,15 +2864,30 @@
         registerRhythmTap();
       });
 
-      // Mobile Settings Drawer Toggle
+      // Slide-Over Settings Drawer Toggle
       const sidebar = document.getElementById('settings-sidebar');
-      document.getElementById('toggle-settings-btn').addEventListener('click', () => {
-        sidebar.classList.toggle('hidden');
-        sidebar.classList.toggle('flex');
-      });
-      document.getElementById('close-settings-btn').addEventListener('click', () => {
-        sidebar.classList.add('hidden');
-        sidebar.classList.remove('flex');
+      const backdrop = document.getElementById('settings-backdrop');
+      const openSettingsDrawer = () => {
+        backdrop.classList.remove('hidden');
+        requestAnimationFrame(() => backdrop.classList.add('opacity-100'));
+        sidebar.classList.remove('translate-x-full');
+      };
+      const closeSettingsDrawer = () => {
+        sidebar.classList.add('translate-x-full');
+        backdrop.classList.remove('opacity-100');
+        setTimeout(() => {
+          if (sidebar.classList.contains('translate-x-full')) {
+            backdrop.classList.add('hidden');
+          }
+        }, 200);
+      };
+      document.getElementById('toggle-settings-btn').addEventListener('click', openSettingsDrawer);
+      document.getElementById('close-settings-btn').addEventListener('click', closeSettingsDrawer);
+      backdrop.addEventListener('click', closeSettingsDrawer);
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !sidebar.classList.contains('translate-x-full')) {
+          closeSettingsDrawer();
+        }
       });
 
       // Dark Mode Toggle
