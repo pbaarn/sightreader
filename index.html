@@ -147,6 +147,12 @@
           <span class="text-[10px] font-normal opacity-80">acc</span>
         </div>
 
+        <!-- MIDI Status / Connect Pill -->
+        <button id="btn-midi-connect" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition" aria-label="Web MIDI Keyboard" title="Connect a Web MIDI Keyboard">
+          <span id="midi-status-dot" class="w-2 h-2 rounded-full bg-slate-400 dark:bg-slate-500 transition-colors"></span>
+          <span id="midi-btn-label">MIDI</span>
+        </button>
+
         <!-- Settings Drawer Trigger (all viewports) -->
         <button id="toggle-settings-btn" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition" aria-label="Studio Settings" title="Studio Settings &amp; Guide">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -386,6 +392,34 @@
     </div>
 
     <div class="flex-1 overflow-y-auto p-5 space-y-5">
+      <!-- Web MIDI Keyboard Configuration -->
+      <div id="midi-settings-card" class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200">🎹 Web MIDI Keyboard</span>
+            <p id="midi-status-text" class="text-[11px] text-slate-500 dark:text-slate-400">Not connected</p>
+          </div>
+          <button id="btn-midi-settings-connect" type="button" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition shrink-0">
+            Connect
+          </button>
+        </div>
+
+        <div>
+          <label for="midi-device-select" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Input Device</label>
+          <select id="midi-device-select" disabled class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-50">
+            <option value="all">All Connected MIDI Inputs</option>
+          </select>
+        </div>
+
+        <label class="flex items-center justify-between cursor-pointer pt-1">
+          <div>
+            <span class="text-xs font-medium text-slate-800 dark:text-slate-200">Play Built-in Synth on MIDI</span>
+            <p class="text-[10px] text-slate-400">Turn off if your digital piano has its own speakers</p>
+          </div>
+          <input id="toggle-midi-synth" type="checkbox" checked class="w-4 h-4 accent-indigo-600 rounded cursor-pointer" />
+        </label>
+      </div>
+
       <!-- Note Range Focus (Ledger Line Extremes) -->
       <div>
         <label for="range-focus-select" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Note Range Focus</label>
@@ -730,13 +764,14 @@
         } catch (_) {}
       },
 
-      async playNote(midiOrName, duration = '4n') {
+      async playNote(midiOrName, duration = '4n', velocity = 0.85) {
         await this.init();
         if (!this.piano) return;
         const noteName = typeof midiOrName === 'number'
           ? Tone.Frequency(midiOrName, 'midi').toNote()
           : midiOrName;
-        this.piano.triggerAttackRelease(noteName, duration);
+        const vel = Math.max(0.15, Math.min(1, velocity));
+        this.piano.triggerAttackRelease(noteName, duration, undefined, vel);
       },
 
       async playChord(midiList, duration = '2n', arpeggiate = false) {
@@ -850,6 +885,12 @@
       metronomeTimeout: null,
       metronomeBeat: 0,
       metronomeNextTime: 0,
+
+      // Web MIDI Runtime
+      midiAccess: null,
+      midiConnected: false,
+      midiSelectedInputId: 'all',
+      midiPlaySynth: true,
     };
 
     function loadSavedProgress() {
@@ -869,6 +910,7 @@
         if (typeof saved.autoNext === 'boolean') state.autoNext = saved.autoNext;
         if (typeof saved.useCountIn === 'boolean') state.useCountIn = saved.useCountIn;
         if (typeof saved.metronomeAuto === 'boolean') state.metronomeAuto = saved.metronomeAuto;
+        if (typeof saved.midiPlaySynth === 'boolean') state.midiPlaySynth = saved.midiPlaySynth;
         if (typeof saved.timerEnabled === 'boolean') state.timerEnabled = saved.timerEnabled;
         if (typeof saved.timerSeconds === 'number') state.timerSeconds = saved.timerSeconds;
       } catch (e) {
@@ -891,6 +933,7 @@
           autoNext: state.autoNext,
           useCountIn: state.useCountIn,
           metronomeAuto: state.metronomeAuto,
+          midiPlaySynth: state.midiPlaySynth,
           timerEnabled: state.timerEnabled,
           timerSeconds: state.timerSeconds,
         }));
@@ -1821,13 +1864,17 @@
     }
 
     // ---------------------------------------------------------------------------
-    // 7. USER INTERACTION HANDLERS (NOTES, CHORDS, PHRASES, RHYTHMS)
+    // 7. USER INTERACTION HANDLERS (NOTES, CHORDS, PHRASES, RHYTHMS, WEB MIDI)
     // ---------------------------------------------------------------------------
-    function handlePianoKeyPress(midi, keyEl) {
-      AudioEngine.playNote(midi, '4n');
+    function handlePianoKeyPress(midi, keyEl, options = {}) {
+      if (!options.fromMidi || state.midiPlaySynth) {
+        AudioEngine.playNote(midi, '4n', options.velocity ?? 0.85);
+      }
       if (keyEl) {
         keyEl.classList.add('key-active');
-        setTimeout(() => keyEl.classList.remove('key-active'), 160);
+        if (!options.fromMidi) {
+          setTimeout(() => keyEl.classList.remove('key-active'), 160);
+        }
       }
 
       if (!state.exerciseActive) {
@@ -1857,6 +1904,176 @@
         evaluatePhraseNote(midi);
       } else if (ex.type === 'chords') {
         evaluateChordPianoKey(midi);
+      }
+    }
+
+    function handlePianoKeyRelease(midi) {
+      const el = document.querySelector(`#piano-keys [data-midi="${midi}"]`);
+      if (el) el.classList.remove('key-active');
+    }
+
+    // ---------------------------------------------------------------------------
+    // 7B. WEB MIDI API ENGINE
+    // ---------------------------------------------------------------------------
+    function isWebMidiSupported() {
+      return typeof navigator !== 'undefined' && typeof navigator.requestMIDIAccess === 'function';
+    }
+
+    function getConnectedMIDIInputs() {
+      if (!state.midiAccess) return [];
+      const inputs = [];
+      state.midiAccess.inputs.forEach(input => {
+        if (input.state === 'connected') inputs.push(input);
+      });
+      return inputs;
+    }
+
+    function handleMIDIMessage(event) {
+      if (!event || !event.data || event.data.length < 2) return;
+      const status = event.data[0];
+      const data1 = event.data[1];
+      const data2 = event.data.length > 2 ? event.data[2] : 0;
+      const cmd = status & 0xf0;
+
+      if (cmd === 0x90 && data2 > 0) {
+        if (state.category === 'rhythms') {
+          registerRhythmTap();
+        } else {
+          const keyEl = document.querySelector(`#piano-keys [data-midi="${data1}"]`);
+          const velocity = Math.max(0.15, Math.min(1, data2 / 127));
+          handlePianoKeyPress(data1, keyEl, { fromMidi: true, velocity });
+        }
+      } else if (cmd === 0x80 || (cmd === 0x90 && data2 === 0)) {
+        handlePianoKeyRelease(data1);
+      }
+    }
+
+    function updateMidiUI() {
+      const btn = document.getElementById('btn-midi-connect');
+      const dot = document.getElementById('midi-status-dot');
+      const statusText = document.getElementById('midi-status-text');
+      const settingsBtn = document.getElementById('btn-midi-settings-connect');
+      const select = document.getElementById('midi-device-select');
+      const synthToggle = document.getElementById('toggle-midi-synth');
+      if (!btn || !dot || !statusText || !settingsBtn || !select || !synthToggle) return;
+
+      synthToggle.checked = state.midiPlaySynth;
+
+      if (!isWebMidiSupported()) {
+        dot.className = 'w-2 h-2 rounded-full bg-slate-400 dark:bg-slate-600 transition-colors';
+        statusText.textContent = 'Web MIDI requires Chrome, Edge, or Firefox';
+        btn.title = 'Web MIDI not supported in this browser';
+        settingsBtn.disabled = true;
+        settingsBtn.classList.add('opacity-50', 'cursor-not-allowed');
+        select.disabled = true;
+        return;
+      }
+
+      if (!state.midiConnected) {
+        dot.className = 'w-2 h-2 rounded-full bg-slate-400 dark:bg-slate-500 transition-colors';
+        statusText.textContent = 'Not connected';
+        btn.title = 'Connect a Web MIDI Keyboard';
+        settingsBtn.textContent = 'Connect';
+        select.disabled = true;
+        return;
+      }
+
+      const inputs = getConnectedMIDIInputs();
+      settingsBtn.textContent = 'Refresh';
+
+      if (inputs.length === 0) {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-500 transition-colors';
+        statusText.textContent = 'No MIDI devices detected — plug in your keyboard';
+        btn.title = 'Web MIDI ready (no devices detected)';
+        select.disabled = true;
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500 transition-colors';
+        const activeName = state.midiSelectedInputId === 'all'
+          ? (inputs.length === 1 ? inputs[0].name : `${inputs.length} MIDI devices active`)
+          : (inputs.find(i => i.id === state.midiSelectedInputId)?.name || inputs[0].name);
+        statusText.textContent = `Connected: ${activeName}`;
+        btn.title = `MIDI Connected: ${activeName} (click for settings)`;
+        select.disabled = false;
+      }
+    }
+
+    function refreshMIDIInputs(notify = false) {
+      if (!state.midiAccess) return;
+
+      const allInputs = [];
+      state.midiAccess.inputs.forEach(input => {
+        input.onmidimessage = null;
+        if (input.state === 'connected') allInputs.push(input);
+      });
+
+      const select = document.getElementById('midi-device-select');
+      if (select) {
+        const prev = state.midiSelectedInputId;
+        select.innerHTML = '<option value="all">All Connected MIDI Inputs</option>';
+        allInputs.forEach(input => {
+          const opt = document.createElement('option');
+          opt.value = input.id;
+          opt.textContent = input.name || `MIDI Device (${input.id})`;
+          select.appendChild(opt);
+        });
+        const stillPresent = prev === 'all' || allInputs.some(i => i.id === prev);
+        state.midiSelectedInputId = stillPresent ? prev : 'all';
+        select.value = state.midiSelectedInputId;
+      }
+
+      allInputs.forEach(input => {
+        if (state.midiSelectedInputId === 'all' || input.id === state.midiSelectedInputId) {
+          input.onmidimessage = handleMIDIMessage;
+        }
+      });
+
+      updateMidiUI();
+
+      if (notify) {
+        if (allInputs.length > 0) {
+          showToast(`🎹 MIDI connected: ${allInputs[0].name || 'Keyboard Ready'}`);
+        } else {
+          showToast('🎹 Web MIDI ready — plug in a MIDI keyboard');
+        }
+      }
+    }
+
+    async function connectWebMIDI(silent = false) {
+      if (!isWebMidiSupported()) {
+        updateMidiUI();
+        if (!silent) showToast('Web MIDI requires Chrome, Edge, or Firefox.');
+        return;
+      }
+
+      try {
+        const access = await navigator.requestMIDIAccess({ sysex: false });
+        state.midiAccess = access;
+        state.midiConnected = true;
+        access.onstatechange = () => refreshMIDIInputs(true);
+        refreshMIDIInputs(!silent);
+      } catch (err) {
+        state.midiConnected = false;
+        updateMidiUI();
+        if (!silent) {
+          showToast('MIDI access was blocked or unavailable.');
+        }
+      }
+    }
+
+    async function tryAutoConnectWebMIDI() {
+      if (!isWebMidiSupported() || !navigator.permissions || typeof navigator.permissions.query !== 'function') {
+        updateMidiUI();
+        return;
+      }
+      try {
+        const perm = await navigator.permissions.query({ name: 'midi' });
+        if (perm && perm.state === 'granted') {
+          await connectWebMIDI(true);
+        } else {
+          updateMidiUI();
+        }
+      } catch (_) {
+        updateMidiUI();
       }
     }
 
@@ -2874,7 +3091,9 @@
       document.getElementById('toggle-auto-next').checked = state.autoNext;
       document.getElementById('toggle-countin').checked = state.useCountIn;
       document.getElementById('toggle-metronome-auto').checked = state.metronomeAuto;
+      document.getElementById('toggle-midi-synth').checked = state.midiPlaySynth;
       updateMetronomeUI();
+      updateMidiUI();
     }
 
     function showToast(message) {
@@ -3049,6 +3268,24 @@
       document.getElementById('toggle-settings-btn').addEventListener('click', openSettingsDrawer);
       document.getElementById('close-settings-btn').addEventListener('click', closeSettingsDrawer);
       backdrop.addEventListener('click', closeSettingsDrawer);
+
+      // Web MIDI Controls
+      document.getElementById('btn-midi-connect').addEventListener('click', () => {
+        if (!state.midiConnected) {
+          connectWebMIDI(false);
+        } else {
+          openSettingsDrawer();
+        }
+      });
+      document.getElementById('btn-midi-settings-connect').addEventListener('click', () => connectWebMIDI(false));
+      document.getElementById('midi-device-select').addEventListener('change', (e) => {
+        state.midiSelectedInputId = e.target.value;
+        refreshMIDIInputs(false);
+      });
+      document.getElementById('toggle-midi-synth').addEventListener('change', (e) => {
+        state.midiPlaySynth = e.target.checked;
+        saveProgress();
+      });
       window.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && !sidebar.classList.contains('translate-x-full')) {
           closeSettingsDrawer();
@@ -3090,6 +3327,7 @@
       bindEvents();
       updateHeaderStats();
       loadNewExercise();
+      tryAutoConnectWebMIDI();
     });
   </script>
 </body>
