@@ -262,6 +262,17 @@
             <span id="exercise-timer-text">Ready</span>
           </div>
 
+          <!-- Live Metronome Control (Shown in Phrases & Rhythms modes) -->
+          <div id="metronome-control" class="hidden items-center gap-0.5 bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg border border-slate-200/80 dark:border-slate-700">
+            <button id="btn-bpm-down" type="button" class="px-1.5 py-1 rounded-md hover:bg-white dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold leading-none transition" title="Decrease Tempo (−4 BPM)" aria-label="Decrease Tempo">−</button>
+            <button id="btn-metronome" type="button" class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-semibold transition text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700" title="Toggle Live Metronome" aria-pressed="false">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20h12L15 4H9L6 20z"/><path d="M12 16l4-8"/><circle cx="12" cy="16" r="1.5" fill="currentColor"/></svg>
+              <span id="metronome-bpm-label" class="font-mono tabular-nums">80</span>
+              <span class="text-[10px] opacity-75">BPM</span>
+            </button>
+            <button id="btn-bpm-up" type="button" class="px-1.5 py-1 rounded-md hover:bg-white dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold leading-none transition" title="Increase Tempo (+4 BPM)" aria-label="Increase Tempo">+</button>
+          </div>
+
           <!-- Metronome Beat Indicator Dots -->
           <div id="beat-dots" class="hidden sm:flex items-center gap-1">
             <span class="beat-dot w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-600 transition-transform duration-100"></span>
@@ -472,6 +483,14 @@
             <p class="text-[11px] text-slate-400">Hear 1 measure count-in during playback</p>
           </div>
           <input id="toggle-countin" type="checkbox" checked class="w-5 h-5 accent-indigo-600 rounded cursor-pointer" />
+        </label>
+
+        <label class="flex items-center justify-between cursor-pointer">
+          <div>
+            <span class="text-sm font-medium text-slate-800 dark:text-slate-200">Auto-Metronome (Phrases &amp; Rhythms)</span>
+            <p class="text-[11px] text-slate-400">Start steady beat automatically in Exercise mode</p>
+          </div>
+          <input id="toggle-metronome-auto" type="checkbox" checked class="w-5 h-5 accent-indigo-600 rounded cursor-pointer" />
         </label>
       </div>
 
@@ -743,10 +762,14 @@
 
       async playClick(accent = false) {
         await this.init();
+        if (typeof Tone === 'undefined') return;
+        const now = Tone.now();
+        const t = Math.max(now + 0.002, (this._lastClickTime || 0) + 0.02);
+        this._lastClickTime = t;
         if (accent && this.clickHigh) {
-          this.clickHigh.triggerAttackRelease('C6', '32n');
+          this.clickHigh.triggerAttackRelease('C6', '32n', t);
         } else if (this.clickLow) {
-          this.clickLow.triggerAttackRelease('G5', '32n');
+          this.clickLow.triggerAttackRelease('G5', '32n', t);
         }
       },
 
@@ -819,6 +842,14 @@
       rhythmStartTime: 0,
       rhythmTaps: [],
       rhythmTimers: [],
+
+      // Live Metronome Runtime (Phrases & Rhythms)
+      metronomeAuto: true,
+      metronomeRunning: false,
+      metronomeRunId: 0,
+      metronomeTimeout: null,
+      metronomeBeat: 0,
+      metronomeNextTime: 0,
     };
 
     function loadSavedProgress() {
@@ -837,6 +868,7 @@
         if (typeof saved.strictOctave === 'boolean') state.strictOctave = saved.strictOctave;
         if (typeof saved.autoNext === 'boolean') state.autoNext = saved.autoNext;
         if (typeof saved.useCountIn === 'boolean') state.useCountIn = saved.useCountIn;
+        if (typeof saved.metronomeAuto === 'boolean') state.metronomeAuto = saved.metronomeAuto;
         if (typeof saved.timerEnabled === 'boolean') state.timerEnabled = saved.timerEnabled;
         if (typeof saved.timerSeconds === 'number') state.timerSeconds = saved.timerSeconds;
       } catch (e) {
@@ -858,6 +890,7 @@
           strictOctave: state.strictOctave,
           autoNext: state.autoNext,
           useCountIn: state.useCountIn,
+          metronomeAuto: state.metronomeAuto,
           timerEnabled: state.timerEnabled,
           timerSeconds: state.timerSeconds,
         }));
@@ -2031,6 +2064,8 @@
       const ex = state.exercise;
       if (!ex) return;
 
+      const wasMetronomeRunning = state.metronomeRunning;
+      stopMetronome();
       stopAllPlayback();
       stopExerciseTimer();
       await AudioEngine.init();
@@ -2105,6 +2140,9 @@
           });
           state.isPlayingBack = false;
           renderMusicStaff();
+          if (wasMetronomeRunning && state.exerciseActive && state.category === 'phrases') {
+            startMetronome();
+          }
         }, startOffset + beatCursor * beatMs + 300);
         AudioEngine.scheduledIds.push(endId);
         return;
@@ -2196,6 +2234,7 @@
       const ex = state.exercise;
       if (!ex || ex.type !== 'rhythms') return;
 
+      stopMetronome();
       stopAllPlayback();
       stopExerciseTimer();
       await AudioEngine.init();
@@ -2333,7 +2372,94 @@
     }
 
     // ---------------------------------------------------------------------------
-    // 9B. EXERCISE MODE & COUNTDOWN TIMER ENGINE
+    // 9B. LIVE METRONOME ENGINE (PHRASES & RHYTHMS)
+    // ---------------------------------------------------------------------------
+    function isMetronomeCategory() {
+      return state.category === 'phrases' || state.category === 'rhythms';
+    }
+
+    function updateMetronomeUI() {
+      const wrap = document.getElementById('metronome-control');
+      const btn = document.getElementById('btn-metronome');
+      const label = document.getElementById('metronome-bpm-label');
+      if (!wrap || !btn || !label) return;
+
+      const visible = isMetronomeCategory();
+      wrap.classList.toggle('hidden', !visible);
+      wrap.classList.toggle('flex', visible);
+
+      label.textContent = state.bpm;
+      btn.setAttribute('aria-pressed', state.metronomeRunning ? 'true' : 'false');
+      btn.className = state.metronomeRunning
+        ? 'inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-semibold transition bg-indigo-600 text-white shadow-sm'
+        : 'inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-semibold transition text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700';
+    }
+
+    function stopMetronome() {
+      state.metronomeRunId++;
+      if (state.metronomeTimeout) {
+        clearTimeout(state.metronomeTimeout);
+        state.metronomeTimeout = null;
+      }
+      state.metronomeRunning = false;
+      state.metronomeBeat = 0;
+      updateMetronomeUI();
+    }
+
+    async function startMetronome() {
+      const runId = ++state.metronomeRunId;
+      if (state.metronomeTimeout) {
+        clearTimeout(state.metronomeTimeout);
+        state.metronomeTimeout = null;
+      }
+      state.metronomeRunning = true;
+      state.metronomeBeat = 0;
+      updateMetronomeUI();
+
+      await AudioEngine.init();
+      if (!state.metronomeRunning || state.metronomeRunId !== runId) return;
+
+      state.metronomeNextTime = performance.now();
+      const tick = () => {
+        if (!state.metronomeRunning || state.metronomeRunId !== runId) return;
+        const beat = state.metronomeBeat;
+        AudioEngine.playClick(beat === 0);
+        pulseBeatDot(beat);
+        state.metronomeBeat = (beat + 1) % 4;
+        const beatMs = (60 / state.bpm) * 1000;
+        state.metronomeNextTime += beatMs;
+        const delay = Math.max(10, state.metronomeNextTime - performance.now());
+        state.metronomeTimeout = setTimeout(tick, delay);
+      };
+      tick();
+    }
+
+    function toggleMetronome() {
+      if (state.metronomeRunning) {
+        stopMetronome();
+      } else {
+        startMetronome();
+      }
+    }
+
+    function setTempo(newBpm, restartIfRunning = false) {
+      const clamped = Math.max(48, Math.min(152, Math.round(newBpm)));
+      state.bpm = clamped;
+      document.getElementById('tempo-display').textContent = `${state.bpm} BPM • ${getTempoMarking(state.bpm)}`;
+      document.getElementById('tempo-slider').value = state.bpm;
+      if (state.category === 'rhythms' && state.exercise) {
+        document.getElementById('exercise-subtitle').textContent =
+          `Tap the rhythm (${state.exercise.totalBeats / 4} ${state.exercise.totalBeats === 4 ? 'measure' : 'measures'} in 4/4) at ${state.bpm} BPM`;
+      }
+      saveProgress();
+      updateMetronomeUI();
+      if (restartIfRunning && state.metronomeRunning) {
+        startMetronome();
+      }
+    }
+
+    // ---------------------------------------------------------------------------
+    // 9C. EXERCISE MODE & COUNTDOWN TIMER ENGINE
     // ---------------------------------------------------------------------------
     function scheduleAutoNext(delayMs) {
       if (state.autoNextTimeout) {
@@ -2503,6 +2629,7 @@
         clearTimeout(state.autoNextTimeout);
         state.autoNextTimeout = null;
       }
+      stopMetronome();
       stopAllPlayback();
       stopExerciseTimer();
       state.timerExpired = false;
@@ -2602,6 +2729,14 @@
       updateCurriculumUI();
       updateExerciseModeUI();
       startExerciseTimer();
+
+      if (!isMetronomeCategory()) {
+        stopMetronome();
+      } else if (state.exerciseActive && state.metronomeAuto && !state.metronomeRunning) {
+        startMetronome();
+      } else {
+        updateMetronomeUI();
+      }
     }
 
     function hideFloatingFeedback() {
@@ -2714,6 +2849,8 @@
       document.getElementById('toggle-strict-octave').checked = state.strictOctave;
       document.getElementById('toggle-auto-next').checked = state.autoNext;
       document.getElementById('toggle-countin').checked = state.useCountIn;
+      document.getElementById('toggle-metronome-auto').checked = state.metronomeAuto;
+      updateMetronomeUI();
     }
 
     function showToast(message) {
@@ -2788,16 +2925,13 @@
         }
       });
 
-      // Tempo Slider
+      // Tempo Slider & Stage Metronome Controls
       document.getElementById('tempo-slider').addEventListener('input', (e) => {
-        state.bpm = Number(e.target.value);
-        document.getElementById('tempo-display').textContent = `${state.bpm} BPM • ${getTempoMarking(state.bpm)}`;
-        if (state.category === 'rhythms' && state.exercise) {
-          document.getElementById('exercise-subtitle').textContent =
-            `Tap the rhythm (${state.exercise.totalBeats / 4} ${state.exercise.totalBeats === 4 ? 'measure' : 'measures'} in 4/4) at ${state.bpm} BPM`;
-        }
-        saveProgress();
+        setTempo(Number(e.target.value), false);
       });
+      document.getElementById('btn-metronome').addEventListener('click', toggleMetronome);
+      document.getElementById('btn-bpm-down').addEventListener('click', () => setTempo(state.bpm - 4, true));
+      document.getElementById('btn-bpm-up').addEventListener('click', () => setTempo(state.bpm + 4, true));
 
       // Key Signature Select
       document.getElementById('key-select').addEventListener('change', (e) => {
@@ -2822,6 +2956,13 @@
       document.getElementById('toggle-countin').addEventListener('change', (e) => {
         state.useCountIn = e.target.checked;
         saveProgress();
+      });
+      document.getElementById('toggle-metronome-auto').addEventListener('change', (e) => {
+        state.metronomeAuto = e.target.checked;
+        saveProgress();
+        if (state.metronomeAuto && state.exerciseActive && isMetronomeCategory() && !state.metronomeRunning) {
+          startMetronome();
+        }
       });
 
       // Start / Stop Exercise Mode Toggle
