@@ -2237,6 +2237,12 @@
       stopMetronome();
       stopAllPlayback();
       stopExerciseTimer();
+
+      if (!state.exerciseActive) {
+        state.exerciseActive = true;
+        updateExerciseModeUI();
+      }
+
       await AudioEngine.init();
 
       document.getElementById('btn-start-rhythm-test').classList.add('hidden');
@@ -2353,21 +2359,28 @@
       scoreVal.textContent = `${rawScore}%`;
 
       state.totalAttempts++;
+      const statusEl = document.getElementById('rhythm-live-status');
       if (rawScore >= 75) {
         state.totalCorrect++;
         state.streak++;
         recordMastery();
         scoreVal.className = 'text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-0.5';
         scoreDet.textContent = `Matched ${hits}/${expectedItems.length} notes (${extraTaps} extra taps). Solid internal pulse!`;
-        setFeedback('success', `Great Rhythm! (${rawScore}%)`, 'Your steady counting paid off. Try a faster tempo or move to the next exercise!');
+        setFeedback('success', `Great Rhythm! (${rawScore}%)`, 'Solid internal pulse!');
+        if (state.exerciseActive && state.autoNext) {
+          statusEl.textContent = 'Great job! Loading next rhythm...';
+          scheduleAutoNext(1800);
+        } else {
+          statusEl.textContent = 'Press "Start Tap Practice" to retry or "Next" for a new rhythm.';
+        }
       } else {
         state.streak = 0;
         scoreVal.className = 'text-2xl font-bold text-amber-600 dark:text-amber-400 mt-0.5';
-        scoreDet.textContent = `Matched ${hits}/${expectedItems.length} notes. Press "Play Answer" to internalize the beat, then try again!`;
-        setFeedback('error', `Keep Practicing (${rawScore}%)`, 'Try slowing down the tempo slider or tapping at 70% speed first.');
+        scoreDet.textContent = `Matched ${hits}/${expectedItems.length} notes. Press "Play" to hear the beat, then try again!`;
+        setFeedback('error', `Keep Practicing (${rawScore}%)`, 'Try slowing down the tempo or listening to Play first.');
+        statusEl.textContent = 'Press "Start Tap Practice" to try again or "Next" for a new rhythm.';
       }
 
-      document.getElementById('rhythm-live-status').textContent = 'Press "Start Tap Practice" to try again or load Next Exercise.';
       updateHeaderStats();
     }
 
@@ -2478,7 +2491,7 @@
       const textEl = document.getElementById('exercise-timer-text');
       const fill = document.getElementById('timer-bar-fill');
 
-      if (!state.timerEnabled) {
+      if (!state.timerEnabled || state.category === 'rhythms') {
         badge.classList.add('hidden');
         track.classList.add('hidden');
         return;
@@ -2510,7 +2523,7 @@
 
       const badge = document.getElementById('exercise-timer-badge');
       const track = document.getElementById('timer-bar-track');
-      if (!state.timerEnabled) {
+      if (!state.timerEnabled || state.category === 'rhythms') {
         badge.classList.add('hidden');
         track.classList.add('hidden');
         return;
@@ -2654,6 +2667,10 @@
       const progEl = document.getElementById('chord-progress-text');
       if (progEl) progEl.classList.add('hidden');
 
+      if (state.category === 'rhythms') {
+        document.getElementById('rhythm-live-status').textContent = 'Press "Start Exercise" to tap along with count-in, or click "Play" to listen.';
+      }
+
       hideFloatingFeedback();
       updateTimerIdleUI();
       updateExerciseModeUI();
@@ -2732,6 +2749,13 @@
 
       if (!isMetronomeCategory()) {
         stopMetronome();
+      } else if (isRhythm) {
+        updateMetronomeUI();
+        if (state.exerciseActive) {
+          startRhythmTapPractice();
+        } else {
+          document.getElementById('rhythm-live-status').textContent = 'Press "Start Exercise" to tap along with count-in, or click "Play" to listen.';
+        }
       } else if (state.exerciseActive && state.metronomeAuto && !state.metronomeRunning) {
         startMetronome();
       } else {
@@ -2999,7 +3023,7 @@
 
       // Rhythm Buttons
       document.getElementById('btn-start-rhythm-test').addEventListener('click', startRhythmTapPractice);
-      document.getElementById('btn-stop-rhythm').addEventListener('click', stopAllPlayback);
+      document.getElementById('btn-stop-rhythm').addEventListener('click', stopExerciseMode);
       document.getElementById('rhythm-tap-pad').addEventListener('pointerdown', (e) => {
         e.preventDefault();
         registerRhythmTap();
